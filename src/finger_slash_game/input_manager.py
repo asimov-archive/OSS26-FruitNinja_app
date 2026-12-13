@@ -46,7 +46,7 @@ class CameraLostError(Exception):
 class HandInput:
     """웹캠 프레임에서 검지 끝을 찾아 화면 픽셀 좌표로 반환한다.
 
-    FingerReader 라이브러리(fruit_ninja)의 WebcamStream·HandDetector처럼
+    FingerReader 라이브러리(finger_reader_lib)의 WebcamStream·HandDetector처럼
     ``frame_id``·``read()``를 가진 스트림과 ``detect(frame)``을 가진 검출기를 받는다.
     새 프레임이 들어왔을 때만 검출하고, 그 사이에는 직전 결과를 그대로 반환한다.
     첫 프레임은 연 뒤 FIRST_FRAME_TIMEOUT까지 기다리고, 그 뒤로는 stall_timeout으로 끊김을 판정한다.
