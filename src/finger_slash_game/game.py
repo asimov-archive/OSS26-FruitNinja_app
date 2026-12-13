@@ -65,6 +65,7 @@ def run(
 
     PLAYING 화면에서는 매 프레임 입력 → 궤적 → GameSession.update → 화면 전환 → 그리기
     순서로 진행한다. 베기 판정에는 원래 좌표만 쓰고, 부드럽게 한 궤적은 그리기에만 쓴다.
+    메뉴 버튼은 입력 방식과 상관없이 마우스 왼쪽 클릭으로도 누를 수 있다.
 
     Args:
         max_frames: 이만큼 프레임을 그린 뒤 멈춘다. None이면 창을 닫을 때까지 돈다.
@@ -97,9 +98,12 @@ def run(
             MouseInput(_read_mouse_state) if mouse_input else None
         )
         while running and (max_frames is None or frames < max_frames):
+            clicks = []
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    clicks.append(event.pos)
             dt = clock.tick(FPS) / 1000 if fixed_dt is None else fixed_dt
             now = pygame.time.get_ticks() / 1000 if fixed_dt is None else frames * fixed_dt
             position = source.get_position() if source is not None else None
@@ -108,7 +112,8 @@ def run(
             previous = flow.screen
             if previous is Screen.PLAYING:
                 flow.game.update(dt, raw[-2] if len(raw) >= 2 else None, position)
-            activated = previous is not Screen.PLAYING and button.update(position, now)
+            clicked = any(pygame.Rect(BUTTON).collidepoint(pos) for pos in clicks)
+            activated = previous is not Screen.PLAYING and (button.update(position, now) or clicked)
             flow.update(activated)
             if flow.screen is not previous:
                 button = HoverButton(BUTTON, max_gap=MAX_HOVER_SAMPLE_GAP)
