@@ -70,7 +70,7 @@ def test_input_option_beats_saved_setting(monkeypatch):
     monkeypatch.setitem(sys.modules, "fruit_ninja", None)  # 불러오면 ImportError
     calls = _capture_run(monkeypatch)
     assert main.main(["--input", "mouse"]) == 0
-    assert calls[0]["mouse_input"] is True and "menu" not in calls[0]
+    assert calls[0]["mouse_input"] is True and "menu" not in calls[0] and "pause" not in calls[0]
     assert load_settings() == Settings("hand", 0)
 
 
@@ -82,6 +82,17 @@ def test_saved_mouse_setting_starts_without_camera(monkeypatch):
     assert main.main([]) == 0
     menu = calls[0]["menu"]
     assert (menu.mode, menu.hand, menu.cameras, menu.camera) == ("mouse", None, [0, 2], 2)
+    assert (calls[0]["pause"].cameras, calls[0]["pause"].camera) == ([0, 2], 2)  # 끊기면 같은 목록에서 고른다
+
+
+def test_hand_option_passes_pause_with_saved_camera(monkeypatch):
+    """--input hand는 웹캠 번호를 미리 찾지 않고, 저장된 번호로 재연결하는 일시정지를 넘긴다."""
+    save_settings(Settings("mouse", 1))
+    _fake_library(monkeypatch, cameras=(1,))
+    calls = _capture_run(monkeypatch)
+    assert main.main(["--input", "hand"]) == 0
+    pause = calls[0]["pause"]
+    assert (pause.camera, pause.cameras, pause.active) == (1, list(range(5)), False)
 
 
 def test_camera_that_cannot_open_starts_menu_in_mouse_mode(monkeypatch):

@@ -3,9 +3,7 @@
 from collections.abc import Callable, Iterable
 
 from finger_slash_game.input_manager import PositionInput
-from finger_slash_game.input_menu import CAMERA_ERROR, next_camera
-
-CAMERA_LOST = "웹캠 연결이 끊겼습니다"
+from finger_slash_game.input_menu import CAMERA_ERROR, CAMERA_LOST, next_camera
 
 
 class CameraPause:
