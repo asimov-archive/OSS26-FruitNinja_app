@@ -75,12 +75,13 @@ def test_input_option_beats_saved_setting(monkeypatch):
 
 
 def test_saved_mouse_setting_starts_without_camera(monkeypatch):
-    """저장된 설정이 mouse면 시작 화면이 마우스로 열리고 웹캠은 열지 않는다."""
-    save_settings(Settings("mouse", 0))
-    monkeypatch.setitem(sys.modules, "fruit_ninja", None)
+    """저장된 설정이 mouse면 열리는 웹캠 번호만 찾고 손 입력은 열지 않는다."""
+    save_settings(Settings("mouse", 2))
+    _fake_library(monkeypatch, cameras=(0, 2))
     calls = _capture_run(monkeypatch)
     assert main.main([]) == 0
-    assert calls[0]["menu"].mode == "mouse" and calls[0]["menu"].hand is None
+    menu = calls[0]["menu"]
+    assert (menu.mode, menu.hand, menu.cameras, menu.camera) == ("mouse", None, [0, 2], 2)
 
 
 def test_camera_that_cannot_open_starts_menu_in_mouse_mode(monkeypatch):
