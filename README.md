@@ -71,11 +71,11 @@ RESTART도 같은 방식입니다. 창을 닫으면 종료됩니다.
 | --- | --- | --- | --- |
 | Pygame | 2.5 | 창, 그래픽, 마우스 입력 | LGPL 2.1 |
 | NumPy | 1.24 | 좌표와 베기 판정 계산 | BSD 3-Clause |
-| finger-slash-oss26 | 0.1.0 (커밋 `4255929`) | 웹캠 프레임·손 랜드마크 검출 (MediaPipe·OpenCV 포함) | MIT, Apache-2.0 |
+| finger-slash-oss26 | 0.1.0 | 웹캠 프레임·손 랜드마크 검출 (MediaPipe·OpenCV 포함) | MIT, Apache-2.0 |
 | pytest | 8 | 선택 설치 `[test]` | MIT |
 
-finger-slash-oss26(FingerReader)는 PyPI에 아직 없어 [GitHub 커밋 `4255929`](https://github.com/asimov-archive/OSS26_FingerReader_lib/tree/4255929a0a2256495fad341d5e0879d59500b8bf)의 ZIP 주소로 고정해 설치합니다.
-버전을 바꾸려면 `pyproject.toml`의 `dependencies`에서 이 한 줄만 고칩니다.
+finger-slash-oss26(FingerReader)는 PyPI에 아직 없어 GitHub ZIP 주소로 고정해 설치합니다.
+고정된 버전은 `pyproject.toml`의 `dependencies`에 있는 `finger-slash-oss26` 한 줄이며, 버전을 바꿀 때는 이 파일의 이 한 줄만 고칩니다.
 
 ## 5. Tests
 
