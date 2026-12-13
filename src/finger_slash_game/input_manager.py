@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from typing import Protocol
 
-from finger_slash_game.slicing import track_fingertip
+from finger_slash_game.slicing import FRAME_MARGIN, track_fingertip
 
 Position = tuple[int, int]
 MouseState = tuple[bool, Position]
@@ -66,6 +66,8 @@ class HandInput:
     def get_position(self) -> Position | None:
         """새 프레임이면 검지 끝을 검출해 화면 좌표로 바꾸고, 손이 없으면 None을 반환한다.
 
+        웹캠 프레임 가장자리 FRAME_MARGIN만큼을 뺀 가운데 영역이 화면 전체에 대응한다.
+
         Raises:
             CameraLostError: 웹캠 스레드가 실패했거나 stall_timeout 동안 새 프레임이 없을 때.
         """
@@ -85,7 +87,7 @@ class HandInput:
             self._position = None
         else:
             x, y = landmarks[INDEX_TIP]
-            self._position = track_fingertip(x, y, *self._size)
+            self._position = track_fingertip(x, y, *self._size, margin=FRAME_MARGIN)
         return self._position
 
     def close(self) -> None:

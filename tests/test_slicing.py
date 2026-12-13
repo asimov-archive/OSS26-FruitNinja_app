@@ -140,3 +140,19 @@ def test_detect_slice_invalid_min_speed_raises(min_speed):
 
 def test_detect_slice_zero_min_speed_is_allowed():
     assert detect_slice((0, 50), (100, 50), (50, 50), 20, 0) is True
+
+
+@pytest.mark.parametrize("point, expected", [
+    ((0.15, 0.15), (0, 0)),
+    ((0.85, 0.85), (1279, 719)),
+    ((0.5, 0.5), (640, 360)),
+    ((0.05, 0.95), (0, 719)),
+])
+def test_track_fingertip_margin_maps_inner_area_to_screen(point, expected):
+    assert track_fingertip(*point, WIDTH, HEIGHT, margin=0.15) == expected
+
+
+@pytest.mark.parametrize("margin", [0.5, -0.1])
+def test_track_fingertip_invalid_margin(margin):
+    with pytest.raises(ValueError):
+        track_fingertip(0.5, 0.5, WIDTH, HEIGHT, margin=margin)

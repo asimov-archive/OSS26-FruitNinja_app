@@ -54,7 +54,7 @@ def test_hand_input_maps_index_tip_to_screen():
     hand = HandInput(stream, det, 1280, 720)
     assert hand.get_position() is None  # 첫 프레임 전
     stream.push(np.zeros((4, 4, 3), np.uint8))
-    assert hand.get_position() == (640, 180)
+    assert hand.get_position() == (640, 102)  # FRAME_MARGIN 0.15: y = (0.25 - 0.15) / 0.7 * 720
     assert hand.frame is stream.frame
     det.landmarks = None  # 손이 사라짐
     stream.push(np.zeros((4, 4, 3), np.uint8))

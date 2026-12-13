@@ -5,6 +5,7 @@ from functools import lru_cache
 import pygame
 
 from finger_slash_game.placeholder_art import FRUIT_DRAWERS, make_bomb, make_fruit
+from finger_slash_game.slicing import check_margin
 
 BASE_COLOR = (20, 20, 30)
 FRAME_ALPHA = 180  # 0~255, 카메라 화면을 바탕색 위에 반투명하게 덮는 정도
@@ -13,24 +14,32 @@ TRAIL_WIDTH = 6  # px
 FRUIT_KINDS = sorted(FRUIT_DRAWERS)
 
 
-def draw_background(surface: pygame.Surface, frame=None) -> None:
+def draw_background(surface: pygame.Surface, frame=None, margin: float = 0.0) -> None:
     """카메라 화면을 Surface 전체 크기로 늘려 바탕색 위에 반투명하게 그린다.
+
+    track_fingertip과 같은 margin으로 가장자리를 잘라, 화면 속 손끝이 커서 아래에 오게 한다.
 
     Args:
         surface: 그릴 대상.
         frame: (높이, 너비, 3) uint8 RGB 배열. None이면 바탕색만 칠한다.
+        margin: 프레임 각 변에서 잘라 낼 비율(0 이상 0.5 미만). 기본값 0.0은 자르지 않는다.
     Returns:
         None.
     Raises:
-        ValueError: frame 모양이 (높이, 너비, 3)이 아닐 때 (pygame.surfarray에서 발생).
+        ValueError: margin이 0 이상 0.5 미만이 아닐 때, 또는
+            frame 모양이 (높이, 너비, 3)이 아닐 때 (pygame.surfarray에서 발생).
     Examples:
         >>> s = pygame.Surface((4, 4)); draw_background(s)
         >>> s.get_at((0, 0))[:3] == BASE_COLOR
         True
     """
+    check_margin(margin)
     surface.fill(BASE_COLOR)
     if frame is None:
         return
+    h, w = frame.shape[:2]
+    top, left = round(margin * h), round(margin * w)
+    frame = frame[top:h - top, left:w - left]
     # numpy는 (행=y, 열=x), pygame.surfarray는 (x, y) 순서라 두 축을 바꾼다
     image = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
     image = pygame.transform.scale(image, surface.get_size())

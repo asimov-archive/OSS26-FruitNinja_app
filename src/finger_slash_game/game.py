@@ -19,9 +19,10 @@ from finger_slash_game.high_score import load_high_score, save_high_score
 from finger_slash_game.hover_button import HoverButton
 from finger_slash_game.input_menu import InputMenu
 from finger_slash_game.screen_flow import Screen, ScreenFlow
+from finger_slash_game.slicing import FRAME_MARGIN
 
 from finger_slash_game.camera_pause import CameraPause
-from finger_slash_game.input_manager import CameraLostError, MouseInput, MouseState, PositionInput
+from finger_slash_game.input_manager import CameraLostError, HandInput, MouseInput, MouseState, PositionInput
 from finger_slash_game.play_session import GameSession
 from finger_slash_game.render import draw_background, draw_hud, draw_objects, draw_trail
 
@@ -211,8 +212,9 @@ def run(
             if flow.screen is not previous:
                 button = HoverButton(BUTTON, max_gap=MAX_HOVER_SAMPLE_GAP)
                 trail.update(None)
-            # 손 입력(HandInput)이면 마지막 웹캠 프레임을, 아니면 None(바탕색만)을 그린다
-            draw_background(screen, getattr(source, "frame", None))
+            # 손 입력(HandInput)이면 손끝 좌표와 같은 가운데 영역의 웹캠 프레임을, 아니면 바탕색만 그린다
+            margin = FRAME_MARGIN if isinstance(source, HandInput) else 0.0
+            draw_background(screen, getattr(source, "frame", None), margin)
             if flow.screen is Screen.PLAYING:
                 draw_objects(screen, flow.game.active)
                 draw_trail(screen, trail)
