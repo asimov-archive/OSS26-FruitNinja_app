@@ -41,3 +41,25 @@ def test_mouse_hover_starts_and_restarts_game(monkeypatch, tmp_path):
     assert states[0].game_over
     assert (states[1].score, states[1].lives) == (0, 3)
     assert json.loads(path.read_text(encoding="utf-8"))["score"] == 1
+
+
+class NoHand:
+    """손이 잡히지 않는 가짜 손 입력."""
+
+    def get_position(self):
+        """항상 None을 반환한다."""
+        return None
+
+
+def test_click_starts_game_without_hand(monkeypatch, tmp_path):
+    """손 입력에서 손이 안 잡혀도 START를 마우스로 클릭하면 바로 시작하고, 빈 곳 클릭은 무시한다."""
+    sessions = []
+    real = game.GameSession
+    start = pygame.Rect(game.BUTTON).center
+    events = iter([[pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos)] for pos in [(0, 0), start]])
+    monkeypatch.setattr(pygame.event, "get", lambda: next(events, []))
+    monkeypatch.setattr(game, "GameSession", lambda *args: sessions.append(args) or real(*args))
+    game.run(1, score_path=str(tmp_path / "s.json"), position_input=NoHand(), fixed_dt=1 / game.FPS)
+    assert sessions == []
+    game.run(1, score_path=str(tmp_path / "s.json"), position_input=NoHand(), fixed_dt=1 / game.FPS)
+    assert len(sessions) == 1
