@@ -1,10 +1,30 @@
-"""게임 실행 진입점: python main.py [--input hand|mouse] [--max-frames N]"""
+"""게임 실행 진입점: python main.py [--input hand|mouse] [--max-frames N]
+
+--input이 없으면 시작 화면에서 입력 방식을 고른다.
+"""
 
 import argparse
 import sys
+from contextlib import ExitStack
 
 from finger_slash_game.game import HEIGHT, WIDTH, run
 from finger_slash_game.input_manager import CameraLostError, HandInput
+from finger_slash_game.input_menu import InputMenu
+from finger_slash_game.settings import load_settings, save_settings
+
+
+def _open_hand(stack, camera):
+    """웹캠과 손 검출기를 열어 stack에 맡기고 HandInput을 돌려준다. 웹캠을 열 수 없으면 None."""
+    # 손 입력일 때만 불러와 마우스 실행·테스트는 MediaPipe 로딩을 기다리지 않는다
+    from fruit_ninja import HandDetector, WebcamStream
+
+    stream = WebcamStream(camera)
+    try:
+        stream.start()
+    except RuntimeError:
+        return None
+    stack.enter_context(stream)
+    return HandInput(stream, stack.enter_context(HandDetector(mode="video")), WIDTH, HEIGHT)
 
 
 def main(argv=None):
@@ -15,25 +35,25 @@ def main(argv=None):
         help="N 프레임 뒤 자동 종료 (CI·테스트용)",
     )
     parser.add_argument(
-        "--input", choices=("hand", "mouse"), default="hand",
-        help="hand: 웹캠 검지 끝으로 조작(기본값), mouse: 왼쪽 마우스 버튼으로 조작",
+        "--input", choices=("hand", "mouse"), default=None,
+        help="hand: 웹캠 검지 끝, mouse: 왼쪽 마우스 버튼. 주면 시작 화면 선택과 저장된 설정 대신 쓴다",
     )
     args = parser.parse_args(argv)
     if args.input == "mouse":
         run(max_frames=args.max_frames, mouse_input=True)
         return 0
-    # 손 입력일 때만 불러와 마우스 실행·테스트는 MediaPipe 로딩을 기다리지 않는다
-    from fruit_ninja import HandDetector, WebcamStream
-
-    stream = WebcamStream()
-    try:
-        stream.start()
-    except RuntimeError as error:  # 카메라를 열 수 없을 때
-        print(f"웹캠을 열 수 없습니다: {error}\n마우스로 하려면 --input mouse로 실행하세요.", file=sys.stderr)
-        return 1
-    with stream, HandDetector(mode="video") as detector:
+    settings = load_settings()
+    with ExitStack() as stack:
+        if args.input == "hand":  # 시작 화면 선택 없이 손 입력만 쓴다
+            hand = _open_hand(stack, settings.camera)
+            if hand is None:
+                print("웹캠을 열 수 없습니다.\n마우스로 하려면 --input mouse로 실행하세요.", file=sys.stderr)
+                return 1
+            options = {"position_input": hand}
+        else:  # 시작 화면에서 고르고, 고른 값은 다음 실행의 기본값이 된다
+            options = {"menu": InputMenu(settings, lambda: _open_hand(stack, settings.camera), save_settings)}
         try:
-            run(max_frames=args.max_frames, position_input=HandInput(stream, detector, WIDTH, HEIGHT))
+            run(max_frames=args.max_frames, **options)
         except CameraLostError as error:  # run이 창을 닫은 뒤 안내하고 끝낸다
             print(f"{error}. 웹캠 연결을 확인하세요.", file=sys.stderr)
             return 1
