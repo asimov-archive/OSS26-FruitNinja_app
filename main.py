@@ -1,6 +1,6 @@
 """게임 실행 진입점: python main.py [--input hand|mouse] [--max-frames N]
 
---input이 없으면 시작 화면에서 입력 방식을 고른다.
+--input이 없으면 시작 화면에서 입력 방식과 웹캠을 고른다.
 """
 
 import argparse
@@ -9,8 +9,19 @@ from contextlib import ExitStack
 
 from finger_slash_game.game import HEIGHT, WIDTH, run
 from finger_slash_game.input_manager import CameraLostError, HandInput
-from finger_slash_game.input_menu import InputMenu
+from finger_slash_game.input_menu import InputMenu, probe_cameras
 from finger_slash_game.settings import load_settings, save_settings
+
+
+def _can_open(camera):
+    """웹캠을 잠깐 열어 보고 닫는다. 열리면 True."""
+    from fruit_ninja import WebcamStream
+
+    try:
+        WebcamStream(camera).start().stop()
+    except RuntimeError:
+        return False
+    return True
 
 
 def _hand_opener(stack):
@@ -62,7 +73,7 @@ def main(argv=None):
                 return 1
             options = {"position_input": hand}
         else:  # 시작 화면에서 고르고, 고른 값은 다음 실행의 기본값이 된다
-            options = {"menu": InputMenu(settings, open_hand, save_settings)}
+            options = {"menu": InputMenu(settings, open_hand, save_settings, probe_cameras(_can_open))}
         try:
             run(max_frames=args.max_frames, **options)
         except CameraLostError as error:  # run이 창을 닫은 뒤 안내하고 끝낸다
