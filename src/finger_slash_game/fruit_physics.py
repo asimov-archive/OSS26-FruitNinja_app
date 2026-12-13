@@ -10,7 +10,11 @@ FRUIT_RADII = {"apple": 40, "orange": 50, "watermelon": 60}  # px, 과일 종류
 
 @dataclass(eq=False)
 class Projectile:
-    """활성 목록에서 개별 물체를 식별한다. 속도 단위는 px/s이다."""
+    """활성 목록에서 개별 물체를 식별한다.
+
+    vx, vy는 time_scale이 1일 때의 속도(px/s)이다. time_scale이 크면 같은 궤적을
+    그만큼 빨리 지나간다(실제 경과 시간 dt를 dt × time_scale로 계산).
+    """
 
     x: float
     y: float
@@ -20,12 +24,13 @@ class Projectile:
     radius: float = RADIUS
     sliced: bool = False
     fruit: str | None = None  # 과일 종류(FRUIT_RADII의 키). 폭탄이면 None
+    time_scale: float = 1.0  # 궤적을 지나가는 시간 배율. 난이도 speed에서 정함
 
     def update(self, dt: float) -> None:
-        """초기 속도와 중력 1000 px/s²로 위치와 속도를 갱신한다.
+        """초기 속도와 중력 1000 px/s²로 dt × time_scale초만큼 위치와 속도를 갱신한다.
 
         Args:
-            dt: 경과 시간(초).
+            dt: 실제 경과 시간(초).
         Returns:
             None.
         Raises:
@@ -36,6 +41,7 @@ class Projectile:
             >>> obj.y
             525.0
         """
+        dt *= self.time_scale
         self.x += self.vx * dt
         self.y += self.vy * dt + 0.5 * GRAVITY * dt**2
         self.vy += GRAVITY * dt
@@ -84,13 +90,15 @@ def launch(
     최고점 높이를 먼저 정한 뒤 그 높이에 닿는 vy를 계산하고, 최고점의 x가
     화면 가운데 근처(가운데 ± 너비 10% × speed, 화면 10~90% 안)가 되도록 vx를 정한다.
     최고점의 x와 시작 높이로 돌아왔을 때의 x(약 2 × 최고점 x - 시작 x)는 모두 화면 안이다.
+    time_scale을 speed로 두어, speed가 크면 같은 궤적을 더 빨리 날아간다.
     난수는 bomb_chance 판정, (과일이면) 종류, 시작 x, 최고점 y, 좌우 퍼짐 순서로 뽑는다.
 
     Args:
         rng: 위치, 속도, 종류를 뽑을 난수 생성기.
         width: 화면 너비(px).
         height: 화면 높이(px).
-        speed: 좌우 퍼짐에 곱할 배율. 최고점 높이(화면 위에서 15~40%)는 바꾸지 않는다.
+        speed: 비행 속도 배율(time_scale)이자 좌우 퍼짐에 곱할 배율.
+            최고점 높이(화면 위에서 15~40%)는 바꾸지 않고 최고점까지 걸리는 시간을 1/speed로 줄인다.
         bomb_chance: 폭탄이 나올 확률(0~1).
     Returns:
         과일 또는 폭탄 Projectile. 시작 x는 화면 너비의 10~90% 안이다.
@@ -117,7 +125,7 @@ def launch(
     # 내려올 때도 vx가 같아 시작 높이에서 x는 2 * target_x - x이므로, 그 값도 0~width 안에 둔다.
     target_x = min(max(target_x, x / 2), (x + width) / 2)
     vx = (target_x - x) / (-vy / GRAVITY)
-    return Projectile(x, start_y, vx, vy, kind, radius, fruit=fruit)
+    return Projectile(x, start_y, vx, vy, kind, radius, fruit=fruit, time_scale=speed)
 
 
 def launches(width: int, height: int, seed: int | None = None):

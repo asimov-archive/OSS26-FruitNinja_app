@@ -51,12 +51,51 @@ def test_slice_removes_only_target_once():
 
 
 def test_launch_bomb_chance_and_speed():
-    """speed는 좌우 퍼짐만 키우고, 같은 시드면 시작 x와 최고점 높이(vy)는 같다."""
+    """같은 시드면 시작 x와 최고점 높이(vy)는 같고, speed는 time_scale과 좌우 퍼짐에 쓰인다."""
     slow = [launch(Random(s), 1280, 720, speed=1, bomb_chance=0) for s in range(50)]
     fast = [launch(Random(s), 1280, 720, speed=1.5, bomb_chance=0) for s in range(50)]
     assert {obj.kind for obj in slow + fast} == {"fruit"}
     assert all(a.x == b.x and a.vy == b.vy for a, b in zip(slow, fast))
     assert any(a.vx != b.vx for a, b in zip(slow, fast))
+    assert {a.time_scale for a in slow} == {1} and {b.time_scale for b in fast} == {1.5}
+
+
+def test_time_scale_plays_same_trajectory_faster():
+    fast = Projectile(100, 700, 50, -600, "fruit", time_scale=2)
+    normal = Projectile(100, 700, 50, -600, "fruit")
+    fast.update(0.25)
+    normal.update(0.5)
+    assert (fast.x, fast.y, fast.vx, fast.vy) == (normal.x, normal.y, normal.vx, normal.vy)
+
+
+def _fly(obj, dt=1 / 60):
+    """시작 높이로 돌아오기 전까지 프레임마다 (x, y, vy)를 모은다."""
+    start_y, points = obj.y, []
+    while True:
+        obj.update(dt)
+        if obj.vy > 0 and obj.y >= start_y:
+            return points
+        points.append((obj.x, obj.y, obj.vy))
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_higher_speed_reaches_apex_in_fewer_frames(seed):
+    frames = {}
+    for speed in (1.0, 1.25, 1.5):
+        points = _fly(launch(Random(seed), 1280, 720, speed=speed, bomb_chance=0))
+        frames[speed] = next(i for i, (_, _, vy) in enumerate(points) if vy >= 0)
+    assert frames[1.0] > frames[1.25] > frames[1.5]
+    assert frames[1.5] == pytest.approx(frames[1.0] / 1.5, abs=1)
+
+
+@pytest.mark.parametrize("speed", [1.0, 1.2, 1.5])
+def test_flight_stays_in_apex_band_and_on_screen(speed):
+    """여러 시드에서 실제로 날려 봐도 최고점 y는 위 15~40%, x는 화면 안이다."""
+    for seed in range(40):
+        points = _fly(launch(Random(seed), 1280, 720, speed=speed, bomb_chance=0.3))
+        apex_y = min(y for _, y, _ in points)
+        assert 720 * 0.15 <= apex_y <= 720 * 0.4 + 1
+        assert all(0 <= x <= 1280 for x, _, _ in points)
 
 
 @pytest.mark.parametrize("seed", range(5))

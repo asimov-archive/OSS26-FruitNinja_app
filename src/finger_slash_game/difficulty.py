@@ -14,7 +14,11 @@ MAX_BOMB_CHANCE = 0.4
 
 
 class Difficulty(NamedTuple):
-    """한 시점의 난이도. interval은 초, speed는 발사 속도 배율, bomb_chance는 0~1 확률이다."""
+    """한 시점의 난이도. interval은 초, bomb_chance는 0~1 확률이다.
+
+    speed는 물체가 궤적을 지나가는 시간 배율이다. 최고점 높이는 그대로 두고
+    같은 궤적을 speed배 빨리 지나가게 하며, 최고점 x의 좌우 퍼짐에도 곱한다.
+    """
 
     interval: float
     speed: float
