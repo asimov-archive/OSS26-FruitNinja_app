@@ -72,6 +72,8 @@ class InputMenu:
 
         번호가 그대로면(웹캠이 하나뿐이면) 열어 둔 웹캠을 그대로 둔다.
         """
+        if not self.cameras:
+            return
         camera = next_camera(self.cameras, self.camera, step)
         if camera == self.camera:
             return
