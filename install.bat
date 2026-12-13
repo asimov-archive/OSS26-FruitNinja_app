@@ -33,7 +33,7 @@ if /i "%~1"=="dev" set "TARGET=.[test]"
 
 .venv\Scripts\python.exe -m pip install --upgrade pip
 if errorlevel 1 goto fail
-rem FingerReader (finger-slash-oss26) is installed with the commit pinned in pyproject.toml
+rem FingerReader (finger-reader-lib) is installed from PyPI at version 0.2.0, pinned in pyproject.toml
 .venv\Scripts\python.exe -m pip install -e "%TARGET%"
 if errorlevel 1 goto fail
 

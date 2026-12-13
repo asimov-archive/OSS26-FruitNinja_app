@@ -1,4 +1,4 @@
-"""웹캠 없이 가짜 fruit_ninja 모듈로 main.py의 입력 선택과 손 입력 종료 처리를 테스트한다."""
+"""웹캠 없이 가짜 finger_reader_lib 모듈로 main.py의 입력 선택과 손 입력 종료 처리를 테스트한다."""
 
 import sys
 import types
@@ -32,10 +32,10 @@ class FakeStream:
 
 
 def _fake_library(monkeypatch, fail_open=False, cameras=(0,)):
-    """sys.modules에 cameras 번호만 열리는 가짜 fruit_ninja를 넣는다."""
+    """sys.modules에 cameras 번호만 열리는 가짜 finger_reader_lib를 넣는다."""
     lib = types.SimpleNamespace(WebcamStream=lambda src=0: FakeStream(fail_open or src not in cameras),
                                 HandDetector=lambda mode: FakeStream())
-    monkeypatch.setitem(sys.modules, "fruit_ninja", lib)
+    monkeypatch.setitem(sys.modules, "finger_reader_lib", lib)
 
 
 def test_camera_that_cannot_open_exits_with_message(monkeypatch, capsys):
@@ -67,7 +67,7 @@ def _capture_run(monkeypatch):
 def test_input_option_beats_saved_setting(monkeypatch):
     """--input mouse는 저장된 hand 설정보다 우선하고, 웹캠 라이브러리를 불러오지 않는다."""
     save_settings(Settings("hand", 0))
-    monkeypatch.setitem(sys.modules, "fruit_ninja", None)  # 불러오면 ImportError
+    monkeypatch.setitem(sys.modules, "finger_reader_lib", None)  # 불러오면 ImportError
     calls = _capture_run(monkeypatch)
     assert main.main(["--input", "mouse"]) == 0
     assert calls[0]["mouse_input"] is True and "menu" not in calls[0] and "pause" not in calls[0]

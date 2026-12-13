@@ -70,11 +70,11 @@ macOS/Linux에서는 `.\.venv\Scripts\python.exe` 대신 `.venv/bin/python`을 �
 | --- | --- | --- | --- |
 | Pygame | 2.5 | 창, 그래픽, 마우스 입력 | LGPL 2.1 |
 | NumPy | 1.24 | 좌표와 베기 판정 계산 | BSD 3-Clause |
-| finger-slash-oss26 | 0.1.0 | 웹캠 프레임·손 랜드마크 검출 (MediaPipe·OpenCV 포함) | MIT, Apache-2.0 |
+| finger-reader-lib | 0.2.0 | 웹캠 프레임·손 랜드마크 검출 (MediaPipe·OpenCV 포함) | MIT, Apache-2.0 |
 | pytest | 8 | 선택 설치 `[test]` | MIT |
 
-finger-slash-oss26(FingerReader)는 PyPI에 아직 없어 GitHub ZIP 주소로 고정해 설치합니다.
-고정된 버전은 `pyproject.toml`의 `dependencies`에 있는 `finger-slash-oss26` 한 줄이며, 버전을 바꿀 때는 이 파일의 이 한 줄만 고칩니다.
+FingerReader는 PyPI에서 finger-reader-lib 0.2.0을 설치합니다.
+고정된 버전은 `pyproject.toml`의 `dependencies`에 있는 `finger-reader-lib` 한 줄이며, 버전을 바꿀 때는 이 파일의 이 한 줄만 고칩니다.
 
 ## 5. Tests
 
@@ -104,8 +104,7 @@ Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER
 
 현재 버전은 1.0.0입니다(`pyproject.toml`).
 게임은 PyPI에 배포하지 않습니다. 2절처럼 저장소 소스를 받아 `install.sh` 또는 `install.bat`으로 설치합니다.
-손 검출 라이브러리 FingerReader(`finger-slash-oss26`)는 이때 GitHub에서 함께 설치됩니다.
-PyPI는 직접 URL 의존성(`이름 @ URL`)이 있는 패키지를 받지 않으므로, 라이브러리가 PyPI에 올라가기 전에는 게임도 PyPI에 올릴 수 없습니다.
+손 검출 라이브러리 FingerReader(`finger-reader-lib`)는 이때 PyPI에서 함께 설치됩니다.
 
 ## 8. Team
 

@@ -36,7 +36,7 @@ case "$1" in
 esac
 
 .venv/bin/python -m pip install --upgrade pip
-# FingerReader(finger-slash-oss26)는 pyproject.toml에 고정한 커밋으로 함께 설치된다
+# FingerReader(finger-reader-lib)는 pyproject.toml에 고정한 PyPI 0.2.0 버전으로 함께 설치된다
 .venv/bin/python -m pip install -e "$TARGET"
 
 echo
