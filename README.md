@@ -11,11 +11,11 @@ FingerSlash는 손끝으로 과일을 베는 것을 목표로 하는 Pygame 게�
 
 ## 2. Installation
 
-Python 3.10~3.13 (3.14 이상은 Pygame 설치 파일이 아직 없음)과 [Git](https://git-scm.com/)이 필요합니다.
-손 검출 라이브러리는 `libs/FingerReader`에 git 서브모듈로 들어 있어 함께 받습니다.
+Python 3.10~3.13이 필요합니다(3.14 이상은 Pygame 설치 파일이 아직 없음).
+저장소를 `git clone`으로 받거나, Git 없이 **Code → Download ZIP**으로 받아 압축을 풀어도 됩니다.
 
 ```powershell
-git clone --recurse-submodules https://github.com/asimov-archive/OSS26-FruitNinja_app
+git clone https://github.com/asimov-archive/OSS26-FruitNinja_app
 ```
 
 받은 폴더(`main.py`가 있는 곳)에서 아래 스크립트를 실행하세요.
@@ -25,19 +25,16 @@ git clone --recurse-submodules https://github.com/asimov-archive/OSS26-FruitNinj
 | Windows | `install.bat` 더블클릭 | `play.bat` 더블클릭 |
 | macOS/Linux | `sh install.sh` | `sh play.sh` |
 
-설치 스크립트는 `.venv` 가상환경을 만들고 라이브러리와 게임을 설치합니다.
-다시 실행하면 `git pull`로 게임을 최신으로 받고, 게임이 고정해 둔 커밋으로 라이브러리를 맞춘 뒤 다시 설치합니다.
-**Code → Download ZIP**으로 받아도 되지만 Git은 필요합니다(설치 스크립트가 `libs/FingerReader.commit`에 적힌 라이브러리 커밋을 `libs/FingerReader`에 받음).
-라이브러리를 최신 main으로 올리려면 `install.bat update-lib` 또는 `sh install.sh update-lib` 후 바뀐 `libs/FingerReader`와 `libs/FingerReader.commit`을 PR로 올립니다.
+설치 스크립트는 `.venv` 가상환경을 만들고 `pip install -e .`로 게임을 설치합니다.
+손 검출 라이브러리 FingerReader는 pip이 `pyproject.toml`에 고정된 커밋으로 함께 설치하므로 Git이 없어도 됩니다.
 테스트 도구까지 설치하려면 `install.bat dev` 또는 `sh install.sh dev`를 사용합니다.
 버전을 고르려면 `set PYTHON=C:\경로\python.exe` 후 `install.bat`, 또는 `PYTHON=/경로/python3 sh install.sh`를 실행합니다.
 
 스크립트 대신 직접 설치할 수도 있습니다.
 
 ```powershell
-git submodule update --init --recursive
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e libs/FingerReader -e ".[test]"
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
 ```
 
 macOS/Linux에서는 `.\.venv\Scripts\python.exe` 대신 `.venv/bin/python`을 사용합니다.
@@ -74,8 +71,11 @@ RESTART도 같은 방식입니다. 창을 닫으면 종료됩니다.
 | --- | --- | --- | --- |
 | Pygame | 2.5 | 창, 그래픽, 마우스 입력 | LGPL 2.1 |
 | NumPy | 1.24 | 좌표와 베기 판정 계산 | BSD 3-Clause |
-| finger-slash-oss26 | 0.1.0 | 웹캠 프레임·손 랜드마크 검출 (MediaPipe·OpenCV 포함). `libs/FingerReader` 서브모듈 | MIT, Apache-2.0 |
+| finger-slash-oss26 | 0.1.0 (커밋 `4255929`) | 웹캠 프레임·손 랜드마크 검출 (MediaPipe·OpenCV 포함) | MIT, Apache-2.0 |
 | pytest | 8 | 선택 설치 `[test]` | MIT |
+
+finger-slash-oss26(FingerReader)는 PyPI에 아직 없어 [GitHub 커밋 `4255929`](https://github.com/asimov-archive/OSS26_FingerReader_lib/tree/4255929a0a2256495fad341d5e0879d59500b8bf)의 ZIP 주소로 고정해 설치합니다.
+버전을 바꾸려면 `pyproject.toml`의 `dependencies`에서 이 한 줄만 고칩니다.
 
 ## 5. Tests
 
@@ -106,6 +106,7 @@ Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER
 현재 버전은 0.1.0입니다(`pyproject.toml`).
 게임은 PyPI에 배포하지 않습니다. 2절처럼 저장소 소스를 받아 `install.sh` 또는 `install.bat`으로 설치합니다.
 손 검출 라이브러리 FingerReader(`finger-slash-oss26`)는 이때 GitHub에서 함께 설치됩니다.
+PyPI는 직접 URL 의존성(`이름 @ URL`)이 있는 패키지를 받지 않으므로, 라이브러리가 PyPI에 올라가기 전에는 게임도 PyPI에 올릴 수 없습니다.
 
 ## 8. Team
 
