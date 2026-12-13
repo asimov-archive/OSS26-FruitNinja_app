@@ -101,7 +101,6 @@ def test_arrows_cycle_and_wrap_in_mouse_mode():
     menu.save()
     assert (menu.camera, opened, saved) == (2, [], [Settings("mouse", 2)])
 
-
 def test_arrow_in_hand_mode_reopens_and_reports_failure(monkeypatch, tmp_path):
     """손 모드에서 ▶를 클릭하면 이전 웹캠을 닫고 새로 열며, 못 열면 안내와 함께 마우스로 바뀐다."""
     hands = {0: NoHand(0)}
@@ -113,3 +112,14 @@ def test_arrow_in_hand_mode_reopens_and_reports_failure(monkeypatch, tmp_path):
     menu.cycle(1)
     menu.select("hand")
     assert (menu.mode, menu.camera, menu.error) == ("hand", 0, None)
+
+def test_arrow_with_one_camera_keeps_open_stream():
+    """웹캠이 하나뿐이면 ◀▶를 눌러도 열어 둔 손 입력을 닫거나 다시 열지 않는다."""
+    opened = []
+    menu = InputMenu(Settings("hand", 0), lambda camera: opened.append(NoHand(camera)) or opened[-1],
+                     lambda settings: None, [0])
+    menu.cycle(1)
+    menu.cycle(-1)
+    assert len(opened) == 1 and not opened[0].closed
+    assert (menu.mode, menu.hand) == ("hand", opened[0])
+    
