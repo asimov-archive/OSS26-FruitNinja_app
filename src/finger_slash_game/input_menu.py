@@ -7,12 +7,25 @@ from finger_slash_game.input_manager import PositionInput
 from finger_slash_game.settings import Settings
 
 CAMERA_ERROR = "웹캠을 열 수 없습니다"
+CAMERA_LOST = "웹캠 연결이 끊겼습니다"
 MAX_CAMERAS = 5  # 0번부터 이 개수만큼 웹캠 번호를 확인한다
 
 
 def probe_cameras(can_open: Callable[[int], bool], limit: int = MAX_CAMERAS) -> list[int]:
     """0번부터 limit개 웹캠 번호 중 열리는 번호만 돌려준다(OpenCV는 장치 이름을 주지 않는다)."""
     return [index for index in range(limit) if can_open(index)]
+
+
+def next_camera(cameras: list[int], camera: int, step: int) -> int:
+    """cameras에서 camera의 step만큼 옆 번호를 돌려준다(끝에서 처음으로 돈다).
+
+    목록이 비면 camera를 그대로, camera가 목록에 없으면 첫 번호를 돌려준다.
+    """
+    if not cameras:
+        return camera
+    if camera not in cameras:
+        return cameras[0]
+    return cameras[(cameras.index(camera) + step) % len(cameras)]
 
 
 class InputMenu:
@@ -62,7 +75,7 @@ class InputMenu:
         """
         if not self.cameras:
             return
-        camera = self.cameras[(self.cameras.index(self.camera) + step) % len(self.cameras)]
+        camera = next_camera(self.cameras, self.camera, step)
         if camera == self.camera:
             return
         self.camera = camera
@@ -71,6 +84,11 @@ class InputMenu:
             self.hand = None
         if self.mode == "hand":
             self.select("hand")
+
+    def lose(self, hand) -> None:
+        """끊긴 손 입력을 close()로 닫고 마우스로 바꾼 뒤 안내를 남긴다(다시 손을 고르면 새로 연다)."""
+        hand.close()
+        self.hand, self.mode, self.error = None, "mouse", CAMERA_LOST
 
     def save(self) -> None:
         """지금 고른 입력 방식과 웹캠 번호를 설정에 넣어 저장한다."""
