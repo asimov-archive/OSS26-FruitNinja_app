@@ -92,7 +92,7 @@ Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER
 
 ### Windows 설치·웹캠 테스트 결과
 
-- **직접 플레이:** 2026년 12월 12일에 앱 커밋 `83c4304`를 Windows와 Python 3.12.16의 기존 가상환경에서 실행했습니다. 노트북 내장 카메라로 손 입력을 사용해 과일 기본 점수 1점 증가, 폭탄에 따른 목숨 1개 감소, 점수 저장과 최고 점수 표시를 확인했습니다.
+- **직접 플레이:** 2026년 12월 12일에 앱 커밋 `83c4304`를 Windows와 Python 3.12.16의 기존 가상환경에서 실행했습니다. 노트북 내장 카메라로 손 입력을 사용해 과일 기본 점수 1점 증가, 폭탄에 따른 목숨 1개 감소, 점수 저장과 최고 점수 표시를 확인했습니다. 후속 웹캠 플레이에서는 시작 → 플레이 → 게임 오버 → 재시작을 한 바퀴 확인했습니다.
 - **새 환경 설치:** Windows에서 앱 커밋 `6665b98`의 GitHub ZIP을 풀고, FingerReader 고정 커밋 `4255929`의 별도 ZIP 내용을 `libs/FingerReader`에 배치했습니다. Python 3.12.16으로 새 가상환경을 만든 뒤 `python -m pip install -e libs/FingerReader -e ".[test]"`를 실행해 설치했습니다([#80](https://github.com/asimov-archive/OSS26-FruitNinja_app/pull/80) 이전 절차). 현재는 `python -m pip install -e ".[test]"`로 앱과 FingerReader를 함께 설치합니다. 당시 이 PC에서는 Windows 앱 제어 정책이 MediaPipe DLL을 차단해 손 입력 실행이 실패했습니다(`WinError 4551`). 같은 환경에서 `python main.py --input mouse`는 정상 실행됐습니다.
 
 ## 6. Documentation
