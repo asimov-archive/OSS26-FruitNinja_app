@@ -68,10 +68,14 @@ class InputMenu:
         self.mode = "hand" if mode == "hand" and self.hand is not None else "mouse"
 
     def cycle(self, step: int) -> None:
-        """웹캠 목록에서 step만큼 옆 번호로 바꾸고(끝에서 처음으로 돈다) 열어 둔 웹캠은 닫는다."""
-        if not self.cameras:
+        """웹캠 목록에서 step만큼 옆 번호로 바꾸고(끝에서 처음으로 돈다) 열어 둔 웹캠은 닫는다.
+
+        번호가 그대로면(웹캠이 하나뿐이면) 열어 둔 웹캠을 그대로 둔다.
+        """
+        camera = next_camera(self.cameras, self.camera, step)
+        if camera == self.camera:
             return
-        self.camera = next_camera(self.cameras, self.camera, step)
+        self.camera = camera
         if self.hand is not None:
             self.hand.close()
             self.hand = None

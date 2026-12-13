@@ -11,11 +11,11 @@ FingerSlash는 손끝으로 과일을 베는 것을 목표로 하는 Pygame 게�
 
 ## 2. Installation
 
-Python 3.10~3.13 (3.14 이상은 Pygame 설치 파일이 아직 없음)과 [Git](https://git-scm.com/)이 필요합니다.
-손 검출 라이브러리는 `libs/FingerReader`에 git 서브모듈로 들어 있어 함께 받습니다.
+Python 3.10~3.13이 필요합니다(3.14 이상은 Pygame 설치 파일이 아직 없음).
+저장소를 `git clone`으로 받거나, Git 없이 **Code → Download ZIP**으로 받아 압축을 풀어도 됩니다.
 
 ```powershell
-git clone --recurse-submodules https://github.com/asimov-archive/OSS26-FruitNinja_app
+git clone https://github.com/asimov-archive/OSS26-FruitNinja_app
 ```
 
 받은 폴더(`main.py`가 있는 곳)에서 아래 스크립트를 실행하세요.
@@ -25,19 +25,16 @@ git clone --recurse-submodules https://github.com/asimov-archive/OSS26-FruitNinj
 | Windows | `install.bat` 더블클릭 | `play.bat` 더블클릭 |
 | macOS/Linux | `sh install.sh` | `sh play.sh` |
 
-설치 스크립트는 `.venv` 가상환경을 만들고 라이브러리와 게임을 설치합니다.
-다시 실행하면 `git pull`로 게임을 최신으로 받고, 게임이 고정해 둔 커밋으로 라이브러리를 맞춘 뒤 다시 설치합니다.
-**Code → Download ZIP**으로 받아도 되지만 Git은 필요합니다(설치 스크립트가 `libs/FingerReader.commit`에 적힌 라이브러리 커밋을 `libs/FingerReader`에 받음).
-라이브러리를 최신 main으로 올리려면 `install.bat update-lib` 또는 `sh install.sh update-lib` 후 바뀐 `libs/FingerReader`와 `libs/FingerReader.commit`을 PR로 올립니다.
+설치 스크립트는 `.venv` 가상환경을 만들고 `pip install -e .`로 게임을 설치합니다.
+손 검출 라이브러리 FingerReader는 pip이 `pyproject.toml`에 고정된 커밋으로 함께 설치하므로 Git이 없어도 됩니다.
 테스트 도구까지 설치하려면 `install.bat dev` 또는 `sh install.sh dev`를 사용합니다.
 버전을 고르려면 `set PYTHON=C:\경로\python.exe` 후 `install.bat`, 또는 `PYTHON=/경로/python3 sh install.sh`를 실행합니다.
 
 스크립트 대신 직접 설치할 수도 있습니다.
 
 ```powershell
-git submodule update --init --recursive
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e libs/FingerReader -e ".[test]"
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
 ```
 
 macOS/Linux에서는 `.\.venv\Scripts\python.exe` 대신 `.venv/bin/python`을 사용합니다.
@@ -56,8 +53,10 @@ macOS/Linux에서는 `.\.venv\Scripts\python.exe` 대신 `.venv/bin/python`을 �
 웹캠을 열 수 없으면 시작 화면에 "웹캠을 열 수 없습니다"가 표시되고, 마우스로 플레이할 수 있습니다.
 
 테스트·CI용 옵션: 뒤에 붙인 옵션은 그대로 전달됩니다(예: `sh play.sh --input mouse --max-frames 60`).
-`--input hand|mouse`를 주면 시작 화면의 선택과 저장된 설정 대신 그 입력을 쓰고, `--max-frames N`은 N프레임 뒤 자동 종료합니다.
-`--help`로 전체 옵션을 볼 수 있습니다.
+`--input`을 주면 입력 방식 선택을 건너뛰고, 지정한 입력 방식으로 START 화면이 열립니다. 저장된 입력 방식 대신 이 값을 씁니다.
+`--input hand`는 저장된 웹캠 번호(시작 화면에서 마지막으로 고른 번호, 없으면 0번)를 그대로 엽니다.
+`--input`으로 실행해도 저장된 설정은 바뀌지 않습니다.
+`--max-frames N`은 N프레임 뒤 자동으로 끝내고, `--help`로 모든 옵션을 볼 수 있습니다.
 
 손이 잡히지 않으면 손 전체가 화면 안에 있는지, 조명이 충분한지 확인하세요.
 
@@ -70,8 +69,11 @@ macOS/Linux에서는 `.\.venv\Scripts\python.exe` 대신 `.venv/bin/python`을 �
 | --- | --- | --- | --- |
 | Pygame | 2.5 | 창, 그래픽, 마우스 입력 | LGPL 2.1 |
 | NumPy | 1.24 | 좌표와 베기 판정 계산 | BSD 3-Clause |
-| finger-slash-oss26 | 0.1.0 | 웹캠 프레임·손 랜드마크 검출 (MediaPipe·OpenCV 포함). `libs/FingerReader` 서브모듈 | MIT, Apache-2.0 |
+| finger-slash-oss26 | 0.1.0 | 웹캠 프레임·손 랜드마크 검출 (MediaPipe·OpenCV 포함) | MIT, Apache-2.0 |
 | pytest | 8 | 선택 설치 `[test]` | MIT |
+
+finger-slash-oss26(FingerReader)는 PyPI에 아직 없어 GitHub ZIP 주소로 고정해 설치합니다.
+고정된 버전은 `pyproject.toml`의 `dependencies`에 있는 `finger-slash-oss26` 한 줄이며, 버전을 바꿀 때는 이 파일의 이 한 줄만 고칩니다.
 
 ## 5. Tests
 
@@ -90,8 +92,8 @@ Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER
 
 ### Windows 설치·웹캠 테스트 결과
 
-- **직접 플레이:** 기존 가상환경에서 노트북 내장 카메라로 손 입력 모드를 실행했습니다. 과일을 베면 기본 점수가 1점 증가했고, 폭탄을 베면 목숨이 1개 줄었습니다. 점수 저장과 최고 점수 표시도 확인했습니다.
-- **새 환경 설치:** 앱 `main` 커밋 `6665b98`의 ZIP 사본을 Windows에서 Python 3.12.16으로 설치했습니다. README의 수동 설치 절차로 설치에 성공했고 마우스 모드가 정상 실행됐습니다. 손 입력 모드는 Windows 앱 제어 정책이 MediaPipe DLL을 차단하여 실행되지 않았습니다(`WinError 4551`).
+- **직접 플레이:** 2026년 12월 12일에 앱 커밋 `83c4304`를 Windows와 Python 3.12.16의 기존 가상환경에서 실행했습니다. 노트북 내장 카메라로 손 입력을 사용해 과일 기본 점수 1점 증가, 폭탄에 따른 목숨 1개 감소, 점수 저장과 최고 점수 표시를 확인했습니다.
+- **새 환경 설치:** Windows에서 앱 커밋 `6665b98`의 GitHub ZIP을 풀고, FingerReader 고정 커밋 `4255929`의 별도 ZIP 내용을 `libs/FingerReader`에 배치했습니다. Python 3.12.16으로 새 가상환경을 만든 뒤 `python -m pip install -e libs/FingerReader -e ".[test]"`를 실행해 설치했습니다([#80](https://github.com/asimov-archive/OSS26-FruitNinja_app/pull/80) 이전 절차). 현재는 `python -m pip install -e ".[test]"`로 앱과 FingerReader를 함께 설치합니다. 당시 이 PC에서는 Windows 앱 제어 정책이 MediaPipe DLL을 차단해 손 입력 실행이 실패했습니다(`WinError 4551`). 같은 환경에서 `python main.py --input mouse`는 정상 실행됐습니다.
 
 ## 6. Documentation
 
@@ -102,6 +104,7 @@ Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER
 현재 버전은 0.1.0입니다(`pyproject.toml`).
 게임은 PyPI에 배포하지 않습니다. 2절처럼 저장소 소스를 받아 `install.sh` 또는 `install.bat`으로 설치합니다.
 손 검출 라이브러리 FingerReader(`finger-slash-oss26`)는 이때 GitHub에서 함께 설치됩니다.
+PyPI는 직접 URL 의존성(`이름 @ URL`)이 있는 패키지를 받지 않으므로, 라이브러리가 PyPI에 올라가기 전에는 게임도 PyPI에 올릴 수 없습니다.
 
 ## 8. Team
 
