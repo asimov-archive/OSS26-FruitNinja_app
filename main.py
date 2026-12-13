@@ -14,9 +14,11 @@ from finger_slash_game.settings import load_settings, save_settings
 
 
 def _can_open(camera):
-    """웹캠을 잠깐 열어 보고 닫는다. 열리면 True."""
+    """웹캠을 잠깐 열어 보고 닫는다. 열리면 True. 없는 번호에 대한 OpenCV 경고는 출력하지 않는다."""
+    import cv2  # 웹캠 경로에서만 불러와 --input mouse는 OpenCV를 불러오지 않는다
     from fruit_ninja import WebcamStream
 
+    cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
     try:
         WebcamStream(camera).start().stop()
     except RuntimeError:
