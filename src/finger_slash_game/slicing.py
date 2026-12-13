@@ -2,36 +2,57 @@
 
 import numpy as np
 
+# 웹캠 프레임의 각 변에서 잘라 내는 비율. 남은 가운데 영역이 게임 화면 전체에 대응해
+# 손이 웹캠 화면 안에 있어도 네 모서리까지 닿는다. 실제 웹캠으로 플레이해 보며 정한 값
+FRAME_MARGIN = 0.15
 
-def track_fingertip(x: float, y: float, width: int, height: int) -> tuple[int, int]:
+
+def check_margin(margin: float) -> None:
+    """margin이 0 이상 0.5 미만이 아니면 ValueError를 일으킨다."""
+    if not 0.0 <= margin < 0.5:
+        raise ValueError("margin must be in [0, 0.5)")
+
+
+def track_fingertip(x: float, y: float, width: int, height: int, margin: float = 0.0) -> tuple[int, int]:
     """Convert normalized fingertip coordinates to screen coordinates.
 
-    Coordinates outside 0 to 1 are clamped to the nearest screen edge
-    pixel, so the result is always inside the screen.
+    The inner rectangle that leaves ``margin`` on every side of the webcam
+    frame is stretched to the whole screen. Coordinates outside it are
+    clamped to the nearest screen edge pixel, so the result is always
+    inside the screen.
 
     Args:
         x (float): Normalized horizontal coordinate (0 to 1).
         y (float): Normalized vertical coordinate (0 to 1).
         width (int): Game screen width in pixels.
         height (int): Game screen height in pixels.
+        margin (float): Fraction cut from each side of the frame
+            (0 to less than 0.5). Defaults to 0.0 (whole frame).
 
     Returns:
         tuple[int, int]: Fingertip position in screen pixels.
 
     Raises:
-        ValueError: If x or y is NaN or infinite, or if width or height
-            is not positive.
+        ValueError: If x or y is NaN or infinite, if width or height
+            is not positive, or if margin is not in [0, 0.5).
 
     Examples:
         >>> track_fingertip(0.5, 0.5, 1280, 720)
         (640, 360)
         >>> track_fingertip(1.2, -0.1, 1280, 720)
         (1279, 0)
+        >>> track_fingertip(0.15, 0.85, 1280, 720, margin=0.15)
+        (0, 719)
     """
     if not (np.isfinite(x) and np.isfinite(y)):
         raise ValueError("x and y must be finite numbers")
     if width <= 0 or height <= 0:
         raise ValueError("width and height must be positive")
+    check_margin(margin)
+
+    # 가운데 영역(margin ~ 1 - margin)을 0~1로 늘린다. 영역 밖은 아래에서 가장자리로 제한
+    x = (x - margin) / (1.0 - 2.0 * margin)
+    y = (y - margin) / (1.0 - 2.0 * margin)
 
     # 곱하기 전에 0~1로 제한해 큰 유한 값(예: 1e308)이 inf가 되지 않게 하고,
     # 버림 후 마지막 픽셀(width - 1)로 제한해 x=1.0이 화면 밖으로 나가지 않게 함

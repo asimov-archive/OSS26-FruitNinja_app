@@ -58,6 +58,7 @@ macOS/Linux에서는 `.\.venv\Scripts\python.exe` 대신 `.venv/bin/python`을 �
 `--input`으로 실행해도 저장된 설정은 바뀌지 않습니다.
 `--max-frames N`은 N프레임 뒤 자동으로 끝내고, `--help`로 모든 옵션을 볼 수 있습니다.
 
+웹캠 화면 가장자리(각 변의 15%)를 뺀 가운데 영역이 게임 화면 전체에 대응하므로, 손이 웹캠 화면 안에 있는 채로 네 모서리까지 닿습니다.
 손이 잡히지 않으면 손 전체가 화면 안에 있는지, 조명이 충분한지 확인하세요.
 
 최고 점수와 설정은 사용자 데이터 폴더(Windows `%LOCALAPPDATA%`, macOS `~/Library/Application Support`, Linux `~/.local/share`)의 `finger-slash-game/highscore.json`, `settings.json`에 저장되며, 환경 변수 `FINGER_SLASH_DATA_DIR`로 폴더를 바꿀 수 있습니다.

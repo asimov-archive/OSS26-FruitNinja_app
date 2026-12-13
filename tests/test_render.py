@@ -27,6 +27,22 @@ def test_background_frame_or_solid_color(surface, frame):
         assert (surface.get_at(pos)[:3] == BASE_COLOR) == (frame is None)
 
 
+def test_background_margin_crops_frame_border(surface):
+    frame = np.full((480, 640, 3), (255, 0, 0), np.uint8)  # 가장자리 15%는 빨강
+    frame[72:408, 96:544] = (0, 0, 255)  # 가운데는 파랑
+    draw_background(surface, np.full((480, 640, 3), (0, 0, 255), np.uint8))
+    blue = surface.get_at((640, 360))  # 파랑 프레임을 반투명하게 덮은 색
+    draw_background(surface, frame, margin=0.15)
+    for pos in SAMPLES:
+        assert surface.get_at(pos) == blue
+
+
+@pytest.mark.parametrize("margin", [0.5, -0.1])
+def test_background_invalid_margin(surface, margin):
+    with pytest.raises(ValueError):
+        draw_background(surface, None, margin)
+
+
 @pytest.mark.parametrize("kind", ["fruit", "bomb"])
 def test_object_drawn_at_its_position(surface, kind):
     draw_background(surface)
