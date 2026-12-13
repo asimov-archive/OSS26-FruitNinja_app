@@ -102,7 +102,7 @@ Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER
 
 ## 7. Release
 
-현재 버전은 1.0.0입니다(`pyproject.toml`).
+현재 버전은 1.0.1입니다(`pyproject.toml`).
 게임은 PyPI에 배포하지 않습니다. 2절처럼 저장소 소스를 받아 `install.sh` 또는 `install.bat`으로 설치합니다.
 손 검출 라이브러리 FingerReader(`finger-reader-lib`)는 이때 PyPI에서 함께 설치됩니다.
 
