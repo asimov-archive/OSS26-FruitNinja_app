@@ -1,6 +1,7 @@
 """화면 아래가 +y인 픽셀 좌표계에서 과일과 폭탄을 이동시킨다."""
 
 from dataclasses import dataclass
+from math import sqrt
 from random import Random
 
 GRAVITY = 1000  # px/s²
@@ -78,32 +79,42 @@ class Projectile:
 def launch(
     rng: Random, width: int, height: int, speed: float = 1.0, bomb_chance: float = 0.5
 ) -> Projectile:
-    """화면 바로 아래에서 물체 하나를 무작위 위치와 초기 속도로 발사한다.
+    """화면 바로 아래에서 물체 하나를 화면 가운데 위쪽을 향해 발사한다.
+
+    최고점 높이를 먼저 정한 뒤 그 높이에 닿는 vy를 계산하고, 최고점의 x가
+    화면 가운데 근처(가운데 ± 너비 10% × speed, 화면 10~90% 안)가 되도록 vx를 정한다.
+    난수는 bomb_chance 판정, (과일이면) 종류, 시작 x, 최고점 y, 좌우 퍼짐 순서로 뽑는다.
 
     Args:
         rng: 위치, 속도, 종류를 뽑을 난수 생성기.
         width: 화면 너비(px).
         height: 화면 높이(px).
-        speed: vx, vy에 곱할 속도 배율.
+        speed: 좌우 퍼짐에 곱할 배율. 최고점 높이(화면 위에서 15~40%)는 바꾸지 않는다.
         bomb_chance: 폭탄이 나올 확률(0~1).
     Returns:
-        과일 또는 폭탄 Projectile.
+        과일 또는 폭탄 Projectile. 시작 x는 화면 너비의 10~90% 안이다.
     Raises:
         ValueError: speed가 0 이하이거나 bomb_chance가 0~1 밖인 경우.
     Examples:
-        >>> launch(Random(7), 1280, 720, bomb_chance=0).kind
-        'fruit'
+        >>> obj = launch(Random(7), 1280, 720, bomb_chance=0)
+        >>> obj.kind, obj.y - obj.vy**2 / (2 * GRAVITY) < 720 * 0.4 + 1e-6
+        ('fruit', True)
     """
     if not (speed > 0 and 0 <= bomb_chance <= 1):
         raise ValueError(f"need speed > 0 and 0 <= bomb_chance <= 1, got {speed=}, {bomb_chance=}")
-    x = rng.uniform(0, width)
-    vx = rng.uniform(-180, 180) * speed
-    vy = rng.uniform(-750, -500) * speed
-    if rng.random() < bomb_chance:
-        return Projectile(x, height + RADIUS, vx, vy, "bomb")
-    fruit = rng.choice(sorted(FRUIT_RADII))
-    radius = FRUIT_RADII[fruit]
-    return Projectile(x, height + radius, vx, vy, "fruit", radius, fruit=fruit)
+    kind, fruit = "bomb", None
+    if rng.random() >= bomb_chance:
+        kind, fruit = "fruit", rng.choice(sorted(FRUIT_RADII))
+    radius = FRUIT_RADII[fruit] if fruit else RADIUS
+    start_y = height + radius
+    x = rng.uniform(0.1 * width, 0.9 * width)
+    apex_y = rng.uniform(0.15 * height, 0.4 * height)
+    vy = -sqrt(2 * GRAVITY * (start_y - apex_y))
+    # 최고점까지 걸리는 시간 동안 목표 x에 닿도록 vx를 정한다: 가운데에서 멀수록 세게 쏜다.
+    drift = rng.uniform(-0.1, 0.1) * width * speed
+    target_x = min(max(width / 2 + drift, 0.1 * width), 0.9 * width)
+    vx = (target_x - x) / (-vy / GRAVITY)
+    return Projectile(x, start_y, vx, vy, kind, radius, fruit=fruit)
 
 
 def launches(width: int, height: int, seed: int | None = None):

@@ -3,7 +3,7 @@ from random import Random
 
 import pytest
 
-from finger_slash_game.fruit_physics import FRUIT_RADII, RADIUS, Projectile, launch, launches
+from finger_slash_game.fruit_physics import FRUIT_RADII, GRAVITY, RADIUS, Projectile, launch, launches
 
 
 @pytest.mark.parametrize("dt, steps", [(0.5, 1), (0.01, 50)])
@@ -51,10 +51,24 @@ def test_slice_removes_only_target_once():
 
 
 def test_launch_bomb_chance_and_speed():
-    rng = Random(7)
-    objs = [launch(rng, 1280, 720, speed=2, bomb_chance=0) for _ in range(200)]
-    assert {obj.kind for obj in objs} == {"fruit"}
-    assert all(abs(obj.vx) <= 360 and -1500 <= obj.vy <= -1000 for obj in objs)
+    """speed는 좌우 퍼짐만 키우고, 같은 시드면 시작 x와 최고점 높이(vy)는 같다."""
+    slow = [launch(Random(s), 1280, 720, speed=1, bomb_chance=0) for s in range(50)]
+    fast = [launch(Random(s), 1280, 720, speed=1.5, bomb_chance=0) for s in range(50)]
+    assert {obj.kind for obj in slow + fast} == {"fruit"}
+    assert all(a.x == b.x and a.vy == b.vy for a, b in zip(slow, fast))
+    assert any(a.vx != b.vx for a, b in zip(slow, fast))
+
+
+@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("speed", [1.0, 1.5])
+def test_launch_apex_is_upper_half_and_on_screen(seed, speed):
+    """최고점 y는 화면 위쪽 절반, 최고점의 x는 화면 안이다."""
+    rng = Random(seed)
+    for _ in range(50):
+        obj = launch(rng, 1280, 720, speed=speed, bomb_chance=0.3)
+        t_apex = -obj.vy / GRAVITY
+        assert obj.y - obj.vy**2 / (2 * GRAVITY) < 720 * 0.5
+        assert 0 <= obj.x + obj.vx * t_apex <= 1280
 
 
 @pytest.mark.parametrize("speed, bomb_chance", [(0, 0.5), (-1, 0.5), (1, -0.1), (1, 1.1)])
