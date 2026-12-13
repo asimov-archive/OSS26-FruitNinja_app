@@ -83,6 +83,7 @@ def launch(
 
     최고점 높이를 먼저 정한 뒤 그 높이에 닿는 vy를 계산하고, 최고점의 x가
     화면 가운데 근처(가운데 ± 너비 10% × speed, 화면 10~90% 안)가 되도록 vx를 정한다.
+    최고점의 x와 시작 높이로 돌아왔을 때의 x(약 2 × 최고점 x - 시작 x)는 모두 화면 안이다.
     난수는 bomb_chance 판정, (과일이면) 종류, 시작 x, 최고점 y, 좌우 퍼짐 순서로 뽑는다.
 
     Args:
@@ -113,6 +114,8 @@ def launch(
     # 최고점까지 걸리는 시간 동안 목표 x에 닿도록 vx를 정한다: 가운데에서 멀수록 세게 쏜다.
     drift = rng.uniform(-0.1, 0.1) * width * speed
     target_x = min(max(width / 2 + drift, 0.1 * width), 0.9 * width)
+    # 내려올 때도 vx가 같아 시작 높이에서 x는 2 * target_x - x이므로, 그 값도 0~width 안에 둔다.
+    target_x = min(max(target_x, x / 2), (x + width) / 2)
     vx = (target_x - x) / (-vy / GRAVITY)
     return Projectile(x, start_y, vx, vy, kind, radius, fruit=fruit)
 

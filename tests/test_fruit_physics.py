@@ -71,6 +71,16 @@ def test_launch_apex_is_upper_half_and_on_screen(seed, speed):
         assert 0 <= obj.x + obj.vx * t_apex <= 1280
 
 
+@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("speed", [1.0, 1.5])
+def test_launch_returns_to_start_height_on_screen(seed, speed):
+    """시작 높이로 돌아왔을 때(t = 2 × 최고점 시간)의 x도 화면 안이다."""
+    rng = Random(seed)
+    for _ in range(50):
+        obj = launch(rng, 1280, 720, speed=speed, bomb_chance=0.3)
+        assert 0 <= obj.x + obj.vx * 2 * (-obj.vy / GRAVITY) <= 1280
+
+
 @pytest.mark.parametrize("speed, bomb_chance", [(0, 0.5), (-1, 0.5), (1, -0.1), (1, 1.1)])
 def test_launch_rejects_bad_values(speed, bomb_chance):
     with pytest.raises(ValueError):
