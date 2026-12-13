@@ -32,7 +32,11 @@ class MouseInput:
 
 
 INDEX_TIP = 8  # MediaPipe Hand Landmarker의 검지 끝 번호
-STALL_TIMEOUT = 3.0  # 이 시간(초) 동안 새 프레임이 없으면 웹캠이 끊긴 것으로 본다
+# 첫 프레임을 받은 뒤 이 시간(초)이 넘도록 새 프레임이 없으면 웹캠이 끊긴 것으로 보고 바로 일시정지한다.
+# 0이 아닌 이유: 게임은 60 FPS, 웹캠은 약 30 FPS라 게임 프레임 한두 번 새 프레임이 없는 것은 정상이다.
+STALL_TIMEOUT = 0.3
+# 연 뒤 이 시간(초) 안에 첫 프레임이 없으면 끊긴 것으로 본다. 실제 웹캠은 첫 프레임까지 1~2초 걸릴 수 있다.
+FIRST_FRAME_TIMEOUT = 3.0
 
 
 class CameraLostError(Exception):
@@ -45,6 +49,7 @@ class HandInput:
     FingerReader 라이브러리(fruit_ninja)의 WebcamStream·HandDetector처럼
     ``frame_id``·``read()``를 가진 스트림과 ``detect(frame)``을 가진 검출기를 받는다.
     새 프레임이 들어왔을 때만 검출하고, 그 사이에는 직전 결과를 그대로 반환한다.
+    첫 프레임은 연 뒤 FIRST_FRAME_TIMEOUT까지 기다리고, 그 뒤로는 stall_timeout으로 끊김을 판정한다.
 
     Attributes:
         frame: 마지막으로 검출한 RGB 프레임. 아직 없으면 None. 배경 그리기에 쓴다.
@@ -61,7 +66,8 @@ class HandInput:
         self.frame = None
         self._stall_timeout = stall_timeout
         self._clock = clock
-        self._last_time = clock()  # 첫 프레임도 이 시간 안에 들어와야 한다
+        self._last_time = clock()  # 연 시각, 첫 프레임을 받은 뒤에는 마지막 새 프레임을 받은 시각
+        self._timeout = FIRST_FRAME_TIMEOUT  # 첫 프레임을 받으면 stall_timeout으로 바꾼다
 
     def get_position(self) -> Position | None:
         """새 프레임이면 검지 끝을 검출해 화면 좌표로 바꾸고, 손이 없으면 None을 반환한다.
@@ -69,19 +75,20 @@ class HandInput:
         웹캠 프레임 가장자리 FRAME_MARGIN만큼을 뺀 가운데 영역이 화면 전체에 대응한다.
 
         Raises:
-            CameraLostError: 웹캠 스레드가 실패했거나 stall_timeout 동안 새 프레임이 없을 때.
+            CameraLostError: 웹캠 스레드가 실패했거나, 연 뒤 FIRST_FRAME_TIMEOUT 안에 첫 프레임이 없거나,
+                그 뒤 stall_timeout이 넘도록 새 프레임이 없을 때.
         """
         try:
             frame_id = self._stream.frame_id  # read()보다 먼저 읽어야 프레임을 건너뛰지 않는다
             if frame_id == self._last_id:
-                if self._clock() - self._last_time > self._stall_timeout:
+                if self._clock() - self._last_time > self._timeout:
                     raise CameraLostError("웹캠에서 새 프레임이 들어오지 않습니다")
                 return self._position
             self.frame = self._stream.read()
         except RuntimeError as error:  # 라이브러리가 캡처 스레드 실패를 알린다
             raise CameraLostError("웹캠 연결이 끊겼습니다") from error
         self._last_id = frame_id
-        self._last_time = self._clock()
+        self._last_time, self._timeout = self._clock(), self._stall_timeout
         landmarks = None if self.frame is None else self._detector.detect(self.frame)
         if landmarks is None:
             self._position = None

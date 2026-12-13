@@ -1,5 +1,6 @@
 """손 입력 도중 웹캠이 멈추면 게임을 일시정지하는지, 프레임이 멈추는 가짜 스트림과 고정 dt로 검증한다."""
 
+import itertools
 import os
 from types import SimpleNamespace
 
@@ -12,7 +13,7 @@ from finger_slash_game import game  # noqa: E402
 from finger_slash_game.camera_pause import CameraPause  # noqa: E402
 from finger_slash_game.input_menu import CAMERA_ERROR, CAMERA_LOST, InputMenu  # noqa: E402
 from finger_slash_game.settings import Settings  # noqa: E402
-from finger_slash_game.input_manager import CameraLostError, HandInput  # noqa: E402
+from finger_slash_game.input_manager import FIRST_FRAME_TIMEOUT, STALL_TIMEOUT, CameraLostError, HandInput  # noqa: E402
 
 DT = 1 / game.FPS
 LOST = 90  # 30번째 프레임 뒤로 멈추고 1초(60프레임) 뒤에 끊긴 것으로 본다
@@ -40,15 +41,32 @@ class FreezingStream:
         self.stopped = True
 
 
-def _play(monkeypatch, tmp_path, frames, clicks=(), pause=None):
+class GapStream(FreezingStream):
+    """start개 프레임을 보낸 뒤 gap 게임 프레임 동안 멈췄다가 다시 보내는 가짜 WebcamStream."""
+
+    def __init__(self, start, gap):
+        """멈추기 전 프레임 수와 멈추는 게임 프레임 수를 받는다."""
+        super().__init__(None)
+        self.start, self.gap, self.id = start, gap, 0
+
+    @property
+    def frame_id(self):
+        """멈춘 동안에는 늘지 않는다."""
+        self.count += 1
+        if not self.start < self.count <= self.start + self.gap:
+            self.id += 1
+        return self.id
+
+
+def _play(monkeypatch, tmp_path, frames, clicks=(), pause=None, stream=None, stall_timeout=1.0):
     """START를 누르고 LOST 프레임에 웹캠이 끊기는 손 입력으로 run을 돌린다. clicks는 [(프레임, 일시정지 버튼)].
 
     매 프레임 (일시정지 여부, 점수, 목숨, 경과 시간, 물체 위치)와 GameSession.update 인자를 기록한다.
     """
     now, log, sessions, updates = [0.0], [], [], []
-    stream = FreezingStream(30)
+    stream = stream or FreezingStream(30)
     detector = SimpleNamespace(detect=lambda frame: [(0.5, 0.5)] * 21)  # 검지 끝이 늘 화면 가운데
-    hand = HandInput(stream, detector, game.WIDTH, game.HEIGHT, stall_timeout=1.0, clock=lambda: now[0])
+    hand = HandInput(stream, detector, game.WIDTH, game.HEIGHT, stall_timeout=stall_timeout, clock=lambda: now[0])
     pause = pause or CameraPause(lambda camera: None, 0)
     rects = {**game.PAUSE_BUTTONS, **game.CAMERA_BUTTONS}
     pos = {0: pygame.Rect(game.BUTTON).center, **{f: pygame.Rect(rects[n]).center for f, n in clicks}}
@@ -76,6 +94,20 @@ def test_stalled_camera_pauses_and_freezes_game(monkeypatch, tmp_path):
     assert not log[LOST - 1][0] and log[LOST][0]
     assert stream.stopped and log[LOST][4]  # 과일이 떠 있는 채로 멈춘다
     assert all(entry == log[LOST] for entry in log[LOST:])
+
+
+def test_short_frame_gap_keeps_playing(monkeypatch, tmp_path):
+    """웹캠 프레임이 0.2초(12프레임) 끊겼다 이어지면 일시정지하지 않고 게임이 계속된다."""
+    log, *_ = _play(monkeypatch, tmp_path, 70, stream=GapStream(30, 12), stall_timeout=STALL_TIMEOUT)
+    assert not any(entry[0] for entry in log) and log[-1][3] > log[45][3]
+
+
+def test_frame_gap_over_timeout_pauses(monkeypatch, tmp_path):
+    """웹캠 프레임이 0.35초(21프레임) 끊기면 0.3초쯤에 일시정지하고, 프레임이 다시 와도 멈춰 있다."""
+    log, stream, *_ = _play(monkeypatch, tmp_path, 70, stream=GapStream(30, 21), stall_timeout=STALL_TIMEOUT)
+    first = next(i for i, entry in enumerate(log) if entry[0])
+    assert 29 + 17 <= first <= 29 + 19  # 마지막 새 프레임(29번) 뒤 약 18프레임 = 0.3초
+    assert stream.stopped and all(entry == log[first] for entry in log[first:])
 
 
 def test_mouse_continues_same_game(monkeypatch, tmp_path):
@@ -106,6 +138,19 @@ def test_reconnect_returns_to_hand(monkeypatch, tmp_path):
     assert [hand.camera for hand in opened] == [1] and len(sessions) == 1
     assert log[LOST + 19][0] and not log[LOST + 20][0]
     assert updates[-1][2] == (200, 200)
+
+
+def test_reconnect_to_silent_camera_pauses_again(monkeypatch, tmp_path):
+    """재연결한 웹캠이 FIRST_FRAME_TIMEOUT 안에 첫 프레임을 보내지 않으면 다시 일시정지한다."""
+    ticks = itertools.count()  # 새 손 입력은 매 프레임 시계를 한 번 읽는다
+
+    def open_hand(camera):  # 열리지만 프레임을 하나도 보내지 않는 웹캠
+        return HandInput(FreezingStream(0), None, game.WIDTH, game.HEIGHT, clock=lambda: next(ticks) * DT)
+
+    pause, wait = CameraPause(open_hand, 0), round(FIRST_FRAME_TIMEOUT / DT)
+    log, *_ = _play(monkeypatch, tmp_path, LOST + 30 + wait, [(LOST + 20, "reconnect")], pause)
+    assert not log[LOST + 20][0] and not log[LOST + 15 + wait][0]  # 첫 프레임을 기다리는 동안은 게임이 돈다
+    assert log[-1][0] and pause.message == CAMERA_LOST
 
 
 def test_reconnect_failure_stays_paused(monkeypatch, tmp_path):
