@@ -42,27 +42,25 @@ macOS/Linux에서는 `.\.venv\Scripts\python.exe` 대신 `.venv/bin/python`을 �
 
 ## 3. Quick start
 
-`play.bat`과 `play.sh`는 웹캠 손 입력으로 게임을 시작합니다.
-마우스로 하려면 `play.bat --input mouse` 또는 `sh play.sh --input mouse`를 실행합니다.
-뒤에 붙인 옵션은 그대로 전달됩니다. 예: `sh play.sh --input mouse --max-frames 60`
+1. Windows는 `play.bat`을 더블클릭합니다. macOS/Linux는 `sh play.sh`를 실행합니다.
+2. 게임 창의 시작 화면에서 고릅니다. 모든 버튼은 마우스로 클릭할 수 있습니다.
+   - **손 / 마우스**: 입력 방식을 고릅니다.
+   - **◀ N번 ▶**: 사용할 웹캠 번호를 고릅니다. 열리는 웹캠의 번호만 나옵니다(장치 이름은 표시되지 않습니다).
+3. **START**를 클릭하거나, 검지 끝(마우스는 왼쪽 버튼을 누른 채)을 START 위에 1초 동안 머무르면 시작합니다.
 
-직접 실행할 때는 다음 명령을 사용합니다.
+손을 빠르게 휘둘러(마우스는 누른 채 끌어서) 과일을 벱니다. RESTART도 같은 방식이고, 창을 닫으면 종료됩니다.
+고른 입력 방식과 웹캠 번호는 저장되어 다음 실행의 기본값이 됩니다.
+웹캠을 열 수 없으면 시작 화면에 "웹캠을 열 수 없습니다"가 표시되고, 마우스로 플레이할 수 있습니다.
 
-```powershell
-.\.venv\Scripts\python.exe main.py --input mouse
-```
-
-`--input mouse` 없이 실행하면 웹캠 검지 끝으로 조작합니다. 웹캠을 열 수 없으면 안내를 출력하고 종료합니다.
-검지 끝(마우스는 왼쪽 버튼을 누른 채)을 START 위에 1초 동안 머무르면 시작하고, 손을 빠르게 휘둘러 과일을 벱니다.
-RESTART도 같은 방식입니다. 창을 닫으면 종료됩니다.
-
-- `--input hand|mouse`: 입력 방식을 고릅니다(기본값 `hand`).
-- `--max-frames N`: N프레임 뒤 자동 종료합니다.
-- `--help`: 실행 옵션을 표시합니다.
+테스트·CI용 옵션: 뒤에 붙인 옵션은 그대로 전달됩니다(예: `sh play.sh --input mouse --max-frames 60`).
+`--input`을 주면 입력 방식 선택을 건너뛰고, 지정한 입력 방식으로 START 화면이 열립니다. 저장된 입력 방식 대신 이 값을 씁니다.
+`--input hand`는 저장된 웹캠 번호(시작 화면에서 마지막으로 고른 번호, 없으면 0번)를 그대로 엽니다.
+`--input`으로 실행해도 저장된 설정은 바뀌지 않습니다.
+`--max-frames N`은 N프레임 뒤 자동으로 끝내고, `--help`로 모든 옵션을 볼 수 있습니다.
 
 손이 잡히지 않으면 손 전체가 화면 안에 있는지, 조명이 충분한지 확인하세요.
 
-최고 점수는 사용자 데이터 폴더(Windows `%LOCALAPPDATA%`, macOS `~/Library/Application Support`, Linux `~/.local/share`)의 `finger-slash-game/highscore.json`에 저장되며, 환경 변수 `FINGER_SLASH_DATA_DIR`로 폴더를 바꿀 수 있습니다.
+최고 점수와 설정은 사용자 데이터 폴더(Windows `%LOCALAPPDATA%`, macOS `~/Library/Application Support`, Linux `~/.local/share`)의 `finger-slash-game/highscore.json`, `settings.json`에 저장되며, 환경 변수 `FINGER_SLASH_DATA_DIR`로 폴더를 바꿀 수 있습니다.
 예전 버전이 실행 폴더에 남긴 기록은 처음 실행할 때 자동으로 옮겨집니다(원래 파일은 그대로 둡니다).
 
 ## 4. Dependencies
