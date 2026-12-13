@@ -92,6 +92,11 @@ $env:SDL_AUDIODRIVER = "dummy"
 Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER
 ```
 
+### Windows 설치·웹캠 테스트 결과
+
+- **직접 플레이:** 기존 가상환경에서 노트북 내장 카메라로 손 입력 모드를 실행했습니다. 과일을 베면 기본 점수가 1점 증가했고, 폭탄을 베면 목숨이 1개 줄었습니다. 점수 저장과 최고 점수 표시도 확인했습니다.
+- **새 환경 설치:** 앱 `main` 커밋 `6665b98`의 ZIP 사본을 Windows에서 Python 3.12.16으로 설치했습니다. README의 수동 설치 절차로 설치에 성공했고 마우스 모드가 정상 실행됐습니다. 손 입력 모드는 Windows 앱 제어 정책이 MediaPipe DLL을 차단하여 실행되지 않았습니다(`WinError 4551`).
+
 ## 6. Documentation
 
 - [팀 규칙](docs/team-rules.md)
