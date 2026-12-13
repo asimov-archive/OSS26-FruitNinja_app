@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from finger_slash_game.input_manager import STALL_TIMEOUT, CameraLostError, HandInput, MouseInput
+from finger_slash_game.input_manager import FIRST_FRAME_TIMEOUT, STALL_TIMEOUT, CameraLostError, HandInput, MouseInput
 
 
 def test_pressed_button_returns_screen_position():
@@ -79,12 +79,16 @@ def _hand_with_clock():
     return HandInput(stream, FakeDetector(None), 100, 100, clock=lambda: now[0]), stream, now
 
 
-def test_no_stall_before_first_frame():
-    """웹캠을 연 뒤 1초 동안 첫 프레임이 없어도(워밍업) 끊긴 것으로 보지 않는다."""
+def test_first_frame_timeout():
+    """첫 프레임은 연 뒤 FIRST_FRAME_TIMEOUT(3초)까지 기다리고(워밍업), 넘으면 CameraLostError다."""
+    assert FIRST_FRAME_TIMEOUT == 3.0
     hand, stream, now = _hand_with_clock()
-    for t in (0.0, 0.5, 1.0):
+    for t in (0.0, 1.0, 2.9):
         now[0] = t
         assert hand.get_position() is None
+    now[0] = 3.1
+    with pytest.raises(CameraLostError):
+        hand.get_position()
 
 
 def test_stall_after_first_frame_raises():

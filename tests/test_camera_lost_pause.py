@@ -1,5 +1,6 @@
 """손 입력 도중 웹캠이 멈추면 게임을 일시정지하는지, 프레임이 멈추는 가짜 스트림과 고정 dt로 검증한다."""
 
+import itertools
 import os
 from types import SimpleNamespace
 
@@ -12,7 +13,7 @@ from finger_slash_game import game  # noqa: E402
 from finger_slash_game.camera_pause import CameraPause  # noqa: E402
 from finger_slash_game.input_menu import CAMERA_ERROR, CAMERA_LOST, InputMenu  # noqa: E402
 from finger_slash_game.settings import Settings  # noqa: E402
-from finger_slash_game.input_manager import STALL_TIMEOUT, CameraLostError, HandInput  # noqa: E402
+from finger_slash_game.input_manager import FIRST_FRAME_TIMEOUT, STALL_TIMEOUT, CameraLostError, HandInput  # noqa: E402
 
 DT = 1 / game.FPS
 LOST = 90  # 30번째 프레임 뒤로 멈추고 1초(60프레임) 뒤에 끊긴 것으로 본다
@@ -137,6 +138,19 @@ def test_reconnect_returns_to_hand(monkeypatch, tmp_path):
     assert [hand.camera for hand in opened] == [1] and len(sessions) == 1
     assert log[LOST + 19][0] and not log[LOST + 20][0]
     assert updates[-1][2] == (200, 200)
+
+
+def test_reconnect_to_silent_camera_pauses_again(monkeypatch, tmp_path):
+    """재연결한 웹캠이 FIRST_FRAME_TIMEOUT 안에 첫 프레임을 보내지 않으면 다시 일시정지한다."""
+    ticks = itertools.count()  # 새 손 입력은 매 프레임 시계를 한 번 읽는다
+
+    def open_hand(camera):  # 열리지만 프레임을 하나도 보내지 않는 웹캠
+        return HandInput(FreezingStream(0), None, game.WIDTH, game.HEIGHT, clock=lambda: next(ticks) * DT)
+
+    pause, wait = CameraPause(open_hand, 0), round(FIRST_FRAME_TIMEOUT / DT)
+    log, *_ = _play(monkeypatch, tmp_path, LOST + 30 + wait, [(LOST + 20, "reconnect")], pause)
+    assert not log[LOST + 20][0] and not log[LOST + 15 + wait][0]  # 첫 프레임을 기다리는 동안은 게임이 돈다
+    assert log[-1][0] and pause.message == CAMERA_LOST
 
 
 def test_reconnect_failure_stays_paused(monkeypatch, tmp_path):
