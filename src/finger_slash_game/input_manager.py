@@ -87,3 +87,7 @@ class HandInput:
             x, y = landmarks[INDEX_TIP]
             self._position = track_fingertip(x, y, *self._size)
         return self._position
+
+    def close(self) -> None:
+        """읽던 웹캠 스트림을 멈춘다(시작 화면에서 다른 웹캠으로 바꿀 때)."""
+        self._stream.stop()
