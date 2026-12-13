@@ -7,12 +7,16 @@ import pygame
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 
 from finger_slash_game import game  # noqa: E402
-from finger_slash_game.input_menu import InputMenu  # noqa: E402
+from finger_slash_game.input_menu import CAMERA_ERROR, InputMenu  # noqa: E402
 from finger_slash_game.settings import Settings  # noqa: E402
 
 
 class NoHand:
-    """손이 잡히지 않는 가짜 손 입력."""
+    """손이 잡히지 않는 가짜 손 입력. 연 웹캠 번호를 기록한다."""
+
+    def __init__(self, camera=0):
+        """연 웹캠 번호를 기록한다."""
+        self.camera = camera
 
     def get_position(self):
         """항상 None을 반환한다."""
@@ -20,23 +24,24 @@ class NoHand:
 
 
 def test_hand_that_cannot_open_falls_back_to_mouse():
-    """손 입력을 열 수 없으면 마우스로 남고, 다시 고르면 다시 열어 본다."""
+    """저장된 번호의 웹캠을 열 수 없으면 안내를 남기고 마우스로 남으며, 다시 고르면 다시 열어 본다."""
     opened = []
-    menu = InputMenu(Settings("hand", 2), lambda: opened.append(1), lambda settings: None)
-    assert (menu.mode, menu.hand, len(opened)) == ("mouse", None, 1)
+    menu = InputMenu(Settings("hand", 2), opened.append, lambda settings: None)
+    assert (menu.mode, menu.hand, menu.error, opened) == ("mouse", None, CAMERA_ERROR, [2])
     menu.select("hand")
-    assert len(opened) == 2
+    assert opened == [2, 2]
 
 
 def test_hand_opens_once_and_save_keeps_camera():
     """손 입력은 한 번만 열고, 저장할 때 웹캠 번호는 그대로 둔다."""
     opened, saved = [], []
-    menu = InputMenu(Settings("mouse", 2), lambda: opened.append(NoHand()) or opened[-1], saved.append)
+    menu = InputMenu(Settings("mouse", 2), lambda camera: opened.append(NoHand(camera)) or opened[-1], saved.append)
     menu.select("hand")
     menu.select("mouse")
     menu.select("hand")
     menu.save()
-    assert len(opened) == 1 and menu.hand is opened[0]
+    assert len(opened) == 1 and menu.hand is opened[0] and opened[0].camera == 2
+    assert menu.error is None
     assert saved == [Settings("hand", 2)]
 
 
@@ -66,3 +71,9 @@ def test_click_switches_to_mouse(monkeypatch, tmp_path):
     monkeypatch.setattr(pygame.event, "get", lambda: next(events, []))
     game.run(2, score_path=str(tmp_path / "s.json"), fixed_dt=1 / game.FPS, menu=menu)
     assert menu.mode == "mouse"
+
+
+def test_start_screen_with_camera_error_still_runs(tmp_path):
+    """웹캠을 열 수 없다는 안내가 있는 시작 화면도 그리기 오류 없이 돈다."""
+    menu = InputMenu(Settings("hand"), lambda camera: None, lambda settings: None)
+    assert game.run(2, score_path=str(tmp_path / "s.json"), fixed_dt=1 / game.FPS, menu=menu) == 2

@@ -2,6 +2,7 @@
 
 import sys
 import types
+from contextlib import ExitStack
 
 import main
 from finger_slash_game.settings import Settings, load_settings, save_settings
@@ -9,15 +10,19 @@ from finger_slash_game.input_manager import CameraLostError
 
 
 class FakeStream:
-    """start()와 with 블록만 흉내 내는 가짜 WebcamStream."""
+    """start()·stop()과 with 블록만 흉내 내는 가짜 WebcamStream."""
 
     def __init__(self, fail=False):
         self.fail = fail
+        self.stopped = False
 
     def start(self):
         if self.fail:
             raise RuntimeError("camera 0 could not be opened")
         return self
+
+    def stop(self):
+        self.stopped = True
 
     def __enter__(self):
         return self
@@ -26,9 +31,10 @@ class FakeStream:
         return False
 
 
-def _fake_library(monkeypatch, fail_open=False):
-    """sys.modules에 가짜 fruit_ninja를 넣는다."""
-    lib = types.SimpleNamespace(WebcamStream=lambda src=0: FakeStream(fail_open), HandDetector=lambda mode: FakeStream())
+def _fake_library(monkeypatch, fail_open=False, cameras=(0,)):
+    """sys.modules에 cameras 번호만 열리는 가짜 fruit_ninja를 넣는다."""
+    lib = types.SimpleNamespace(WebcamStream=lambda src=0: FakeStream(fail_open or src not in cameras),
+                                HandDetector=lambda mode: FakeStream())
     monkeypatch.setitem(sys.modules, "fruit_ninja", lib)
 
 
@@ -82,4 +88,24 @@ def test_camera_that_cannot_open_starts_menu_in_mouse_mode(monkeypatch):
     _fake_library(monkeypatch, fail_open=True)
     calls = _capture_run(monkeypatch)
     assert main.main([]) == 0
-    assert calls[0]["menu"].mode == "mouse"
+    assert (calls[0]["menu"].mode, calls[0]["menu"].error) == ("mouse", "웹캠을 열 수 없습니다")
+
+
+def test_menu_opens_saved_camera_number(monkeypatch):
+    """시작 화면의 손 입력은 저장된 번호의 웹캠을 연다."""
+    save_settings(Settings("hand", 2))
+    _fake_library(monkeypatch, cameras=(2,))
+    calls = _capture_run(monkeypatch)
+    assert main.main([]) == 0
+    assert (calls[0]["menu"].mode, calls[0]["menu"].camera) == ("hand", 2)
+
+
+def test_hand_opener_reuses_detector_and_close_stops_stream(monkeypatch):
+    """웹캠을 두 번 열어도 손 검출기는 하나만 만들고, close()는 그 웹캠 스트림만 멈춘다."""
+    _fake_library(monkeypatch, cameras=(0, 1))
+    with ExitStack() as stack:
+        open_hand = main._hand_opener(stack)
+        first, second = open_hand(0), open_hand(1)
+        assert first._detector is second._detector
+        first.close()
+        assert first._stream.stopped and not second._stream.stopped

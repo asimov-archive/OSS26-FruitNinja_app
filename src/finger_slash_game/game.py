@@ -64,11 +64,14 @@ def _draw_menu(surface, font, flow, progress):
 
 
 def _draw_input_menu(surface, font, menu):
-    """손/마우스 버튼을 그리고 지금 고른 쪽을 강조한다."""
+    """손/마우스 버튼을 그리고 지금 고른 쪽을 강조한다. 웹캠을 열지 못했으면 아래에 안내를 그린다."""
     for mode, rect in MODE_BUTTONS.items():
         pygame.draw.rect(surface, "#2dd4bf" if menu.mode == mode else "#244155", rect, border_radius=8)
         text = font.render(MODE_LABELS[mode], True, "white")
         surface.blit(text, text.get_rect(center=pygame.Rect(rect).center))
+    if menu.error:
+        text = font.render(menu.error, True, "#f87171")
+        surface.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 214)))
 
 
 def _click_input_menu(menu, pos):
