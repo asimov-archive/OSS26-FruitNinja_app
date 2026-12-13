@@ -4,7 +4,7 @@
     WIDTH, HEIGHT, FPS, BUTTON: 창 크기, 목표 프레임률, 시작·재시작 버튼 영역.
     _read_mouse_state(): MouseInput에 넘길 마우스 상태를 읽는다.
     _draw_menu(): 시작·게임 오버 화면의 점수와 버튼을 그린다.
-    _draw_input_menu(), _click_input_menu(): 시작 화면 손/마우스 버튼을 그리고 클릭을 처리한다.
+    _draw_input_menu(), _click_input_menu(): 시작 화면 손/마우스·웹캠 버튼을 그리고 클릭을 처리한다.
     run(): 입력 → 궤적 → GameSession → ScreenFlow → render 순서로 매 프레임을 돈다.
 
 input_manager·fingertip_trail·hover_button·screen_flow·play_session·render·high_score를
@@ -30,6 +30,7 @@ BUTTON = (WIDTH // 2 - 110, HEIGHT // 2, 220, 58)
 MODE_BUTTONS = {"hand": (WIDTH // 2 - 110, HEIGHT // 2 + 80, 105, 44),
                 "mouse": (WIDTH // 2 + 5, HEIGHT // 2 + 80, 105, 44)}  # 시작 화면 입력 방식 버튼
 MODE_LABELS = {"hand": "손", "mouse": "마우스"}
+CAMERA_BUTTONS = {-1: (WIDTH // 2 - 110, HEIGHT // 2 + 136, 44, 44), 1: (WIDTH // 2 + 66, HEIGHT // 2 + 136, 44, 44)}
 KOREAN_FONTS = "malgungothic,applesdgothicneo,applegothic,nanumgothic,notosanscjkkr"  # 없으면 기본 글꼴
 
 
@@ -64,21 +65,26 @@ def _draw_menu(surface, font, flow, progress):
 
 
 def _draw_input_menu(surface, font, menu):
-    """손/마우스 버튼을 그리고 지금 고른 쪽을 강조한다. 웹캠을 열지 못했으면 아래에 안내를 그린다."""
-    for mode, rect in MODE_BUTTONS.items():
-        pygame.draw.rect(surface, "#2dd4bf" if menu.mode == mode else "#244155", rect, border_radius=8)
-        text = font.render(MODE_LABELS[mode], True, "white")
+    """손/마우스 버튼(고른 쪽 강조)과 ◀ N번 ▶ 웹캠 버튼을 그린다. 웹캠을 열지 못했으면 안내도 그린다."""
+    buttons = [(rect, MODE_LABELS[mode], menu.mode == mode) for mode, rect in MODE_BUTTONS.items()]
+    buttons += [(rect, "◀" if step < 0 else "▶", False) for step, rect in CAMERA_BUTTONS.items()]
+    for rect, label, selected in buttons:
+        pygame.draw.rect(surface, "#2dd4bf" if selected else "#244155", rect, border_radius=8)
+        text = font.render(label, True, "white")
         surface.blit(text, text.get_rect(center=pygame.Rect(rect).center))
-    if menu.error:
-        text = font.render(menu.error, True, "#f87171")
-        surface.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 214)))
+    for label, color, y in ((f"{menu.camera}번", "white", 158), (menu.error or "", "#f87171", 214)):
+        text = font.render(label, True, color)
+        surface.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + y)))
 
 
 def _click_input_menu(menu, pos):
-    """마우스로 누른 위치에 있는 입력 방식 버튼을 고른다."""
+    """마우스로 누른 위치에 있는 입력 방식 버튼을 고르거나 웹캠 번호를 바꾼다."""
     for mode, rect in MODE_BUTTONS.items():
         if pygame.Rect(rect).collidepoint(pos):
             menu.select(mode)
+    for step, rect in CAMERA_BUTTONS.items():
+        if pygame.Rect(rect).collidepoint(pos):
+            menu.cycle(step)
 
 
 def run(
