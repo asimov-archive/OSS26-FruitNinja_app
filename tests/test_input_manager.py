@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from finger_slash_game.input_manager import CameraLostError, HandInput, MouseInput
+from finger_slash_game.input_manager import STALL_TIMEOUT, CameraLostError, HandInput, MouseInput
 
 
 def test_pressed_button_returns_screen_position():
@@ -72,19 +72,50 @@ def test_hand_input_detects_once_per_frame_and_clamps():
     assert first == (99, 0)
 
 
-def test_hand_input_raises_when_frames_stop():
-    """첫 프레임이나 다음 프레임이 stall_timeout 안에 오지 않으면 CameraLostError인지 확인한다."""
+def _hand_with_clock():
+    """기본 STALL_TIMEOUT과 직접 움직이는 시계로 HandInput을 만든다."""
     now = [0.0]
-    stream, det = FakeStream(), FakeDetector(None)
-    hand = HandInput(stream, det, 100, 100, stall_timeout=3.0, clock=lambda: now[0])
-    now[0] = 2.9
-    assert hand.get_position() is None  # 아직 기다리는 중
+    stream = FakeStream()
+    return HandInput(stream, FakeDetector(None), 100, 100, clock=lambda: now[0]), stream, now
+
+
+def test_no_stall_before_first_frame():
+    """웹캠을 연 뒤 1초 동안 첫 프레임이 없어도(워밍업) 끊긴 것으로 보지 않는다."""
+    hand, stream, now = _hand_with_clock()
+    for t in (0.0, 0.5, 1.0):
+        now[0] = t
+        assert hand.get_position() is None
+
+
+def test_stall_after_first_frame_raises():
+    """첫 프레임을 받은 뒤 STALL_TIMEOUT(0.3초)이 넘도록 새 프레임이 없으면 CameraLostError다."""
+    assert STALL_TIMEOUT == 0.3
+    hand, stream, now = _hand_with_clock()
+    now[0] = 1.0
     stream.push(np.zeros((4, 4, 3), np.uint8))
     hand.get_position()
-    now[0] = 5.8
-    assert hand.get_position() is None  # 마지막 프레임 뒤 2.9초
-    now[0] = 6.0
+    now[0] = 1.25
+    assert hand.get_position() is None
+    now[0] = 1.31
     with pytest.raises(CameraLostError):
+        hand.get_position()
+
+
+@pytest.mark.parametrize("gap, lost", [(0.2, False), (0.35, True)])
+def test_frame_gap_threshold(gap, lost):
+    """프레임 사이 0.2초 공백은 그대로 두고, 0.35초 공백은 끊긴 것으로 본다."""
+    hand, stream, now = _hand_with_clock()
+    stream.push(np.zeros((4, 4, 3), np.uint8))
+    hand.get_position()
+    now[0] = gap
+    if lost:
+        with pytest.raises(CameraLostError):
+            hand.get_position()
+    else:
+        hand.get_position()
+        stream.push(np.zeros((4, 4, 3), np.uint8))  # 다음 프레임이 오면 다시 0초부터 잰다
+        hand.get_position()
+        now[0] = gap * 2
         hand.get_position()
 
 
