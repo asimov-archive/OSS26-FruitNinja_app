@@ -15,6 +15,18 @@ def probe_cameras(can_open: Callable[[int], bool], limit: int = MAX_CAMERAS) -> 
     return [index for index in range(limit) if can_open(index)]
 
 
+def next_camera(cameras: list[int], camera: int, step: int) -> int:
+    """cameras에서 camera의 step만큼 옆 번호를 돌려준다(끝에서 처음으로 돈다).
+
+    목록이 비면 camera를 그대로, camera가 목록에 없으면 첫 번호를 돌려준다.
+    """
+    if not cameras:
+        return camera
+    if camera not in cameras:
+        return cameras[0]
+    return cameras[(cameras.index(camera) + step) % len(cameras)]
+
+
 class InputMenu:
     """시작 화면의 입력 방식·웹캠 선택. 손 입력은 처음 고를 때 연다.
 
@@ -59,7 +71,7 @@ class InputMenu:
         """웹캠 목록에서 step만큼 옆 번호로 바꾸고(끝에서 처음으로 돈다) 열어 둔 웹캠은 닫는다."""
         if not self.cameras:
             return
-        self.camera = self.cameras[(self.cameras.index(self.camera) + step) % len(self.cameras)]
+        self.camera = next_camera(self.cameras, self.camera, step)
         if self.hand is not None:
             self.hand.close()
             self.hand = None
