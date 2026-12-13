@@ -33,8 +33,10 @@ MODE_BUTTONS = {"hand": (WIDTH // 2 - 110, HEIGHT // 2 + 80, 105, 44),
                 "mouse": (WIDTH // 2 + 5, HEIGHT // 2 + 80, 105, 44)}  # 시작 화면 입력 방식 버튼
 MODE_LABELS = {"hand": "손", "mouse": "마우스"}
 CAMERA_BUTTONS = {-1: (WIDTH // 2 - 110, HEIGHT // 2 + 136, 44, 44), 1: (WIDTH // 2 + 66, HEIGHT // 2 + 136, 44, 44)}
-PAUSE_BUTTONS = {"mouse": (WIDTH // 2 - 110, HEIGHT // 2 + 192, 220, 44)}  # 웹캠이 끊겼을 때 일시정지 버튼
-PAUSE_LABELS = {"mouse": "마우스로 계속"}
+PAUSE_BUTTONS = {"reconnect": (WIDTH // 2 - 110, HEIGHT // 2 + 80, 220, 44),  # 웹캠이 끊겼을 때 일시정지 버튼
+                 "mouse": (WIDTH // 2 - 110, HEIGHT // 2 + 192, 220, 44),  # 사이(+136)에 ◀ N번 ▶
+                 "quit": (WIDTH // 2 - 110, HEIGHT // 2 + 248, 220, 44)}
+PAUSE_LABELS = {"reconnect": "재연결", "mouse": "마우스로 계속", "quit": "종료"}
 KOREAN_FONTS = "malgungothic,applesdgothicneo,applegothic,nanumgothic,notosanscjkkr"  # 없으면 기본 글꼴
 
 
@@ -87,15 +89,17 @@ def _draw_input_menu(surface, font, menu):
 
 
 def _draw_pause(surface, font, pause):
-    """멈춘 게임 위를 어둡게 덮고 웹캠이 끊긴 안내와 일시정지 버튼을 그린다."""
+    """멈춘 게임 위를 어둡게 덮고 웹캠이 끊긴 안내, 일시정지 버튼, ◀ N번 ▶ 웹캠 버튼을 그린다."""
     surface.fill((96, 96, 96), special_flags=pygame.BLEND_MULT)
     buttons = [(rect, PAUSE_LABELS[name], False) for name, rect in PAUSE_BUTTONS.items()]
-    _draw_buttons(surface, font, buttons, [(pause.message or "", "#f87171", 40)])
+    buttons += [(rect, "◀" if step < 0 else "▶", False) for step, rect in CAMERA_BUTTONS.items()]
+    _draw_buttons(surface, font, buttons, [(pause.message or "", "#f87171", 40), (f"{pause.camera}번", "white", 158)])
 
 
 def _pause_action(pos):
-    """일시정지 화면에서 마우스로 누른 버튼 이름을 돌려준다. 버튼 밖이면 None."""
-    return next((name for name, rect in PAUSE_BUTTONS.items() if pygame.Rect(rect).collidepoint(pos)), None)
+    """일시정지 화면에서 마우스로 누른 버튼 이름(◀▶는 -1·1)을 돌려준다. 버튼 밖이면 None."""
+    buttons = {**PAUSE_BUTTONS, **CAMERA_BUTTONS}
+    return next((name for name, rect in buttons.items() if pygame.Rect(rect).collidepoint(pos)), None)
 
 
 def _click_input_menu(menu, pos):
@@ -130,7 +134,8 @@ def run(
         menu: 주면 시작 화면에 손/마우스 버튼을 보이고 고른 입력을 쓴다. 게임을 시작할 때
             menu.save()로 고른 값을 저장한다. position_input·mouse_input보다 우선한다.
         pause: 주면 손 입력이 끊겼을 때(CameraLostError) 끝내지 않고 게임을 멈춘 채 일시정지
-            화면을 보여 준다. "마우스로 계속"을 누르면 같은 게임을 마우스로 잇는다.
+            화면을 보여 준다. 재연결·◀▶ 웹캠 변경·마우스로 계속·종료를 클릭으로 고른다. 메뉴가 있고
+            시작·게임 오버 화면에서 끊기면 일시정지 대신 마우스로 바꾸고 안내한다(menu.lose).
     Returns:
         그린 프레임 수.
     Raises:
@@ -161,13 +166,20 @@ def run(
                     running = False
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     clicks.append(event.pos)
-            if menu is not None:
-                for pos in clicks if flow.screen is Screen.START else ():
+            if menu is not None and flow.screen is Screen.START:  # 시작한 뒤에는 고른 입력을 그대로 쓴다
+                for pos in clicks:
                     _click_input_menu(menu, pos)
                 source = menu.hand if menu.mode == "hand" else mouse
-            if pause is not None and pause.active and "mouse" in map(_pause_action, clicks):
-                pause.use_mouse()
-                source = mouse
+            for action in map(_pause_action, clicks) if pause is not None and pause.active else ():
+                if action == "quit":
+                    running = False
+                elif action in CAMERA_BUTTONS:
+                    pause.cycle(action)
+                elif action == "mouse":
+                    pause.use_mouse()
+                    source = mouse
+                elif action == "reconnect" and (hand := pause.reconnect()) is not None:
+                    source = hand
                 trail.update(None)  # 끊기기 전 위치와 이어진 베기가 생기지 않게 지운다
             paused = pause is not None and pause.active
             dt = clock.tick(FPS) / 1000 if fixed_dt is None else fixed_dt
@@ -175,10 +187,15 @@ def run(
             try:
                 position = source.get_position() if source is not None and not paused else None
             except CameraLostError:
-                if pause is None:
+                if menu is not None and flow.screen is not Screen.PLAYING:  # 메뉴 화면이면 마우스로 바꾸고 안내
+                    menu.lose(source)
+                    source = mouse
+                elif pause is None:
                     raise
-                pause.lose(source)
-                paused, position = True, None
+                else:
+                    pause.lose(source)
+                    paused = True
+                position = None
             trail.update(position)  # None이면 궤적과 이전 위치를 함께 지운다
             raw = trail.raw_positions()
             previous = flow.screen
@@ -189,6 +206,8 @@ def run(
             flow.update(activated)
             if menu is not None and previous is Screen.START and flow.screen is Screen.PLAYING:
                 menu.save()
+                if pause is not None:  # 끊기면 시작할 때 고른 번호로 재연결한다(일시정지 중 바꾼 번호는 저장 안 함)
+                    pause.camera = menu.camera
             if flow.screen is not previous:
                 button = HoverButton(BUTTON, max_gap=MAX_HOVER_SAMPLE_GAP)
                 trail.update(None)
@@ -202,6 +221,8 @@ def run(
                 _draw_menu(screen, font, flow, button.progress)
                 if menu is not None and flow.screen is Screen.START:
                     _draw_input_menu(screen, korean_font, menu)
+                elif menu is not None and menu.error:  # 게임 오버 화면에서 끊겼을 때 안내
+                    _draw_buttons(screen, korean_font, [], [(menu.error, "#f87171", 214)])
             if paused:
                 _draw_pause(screen, korean_font, pause)
             if position is not None:

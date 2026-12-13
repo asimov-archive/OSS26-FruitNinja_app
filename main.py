@@ -7,9 +7,10 @@ import argparse
 import sys
 from contextlib import ExitStack
 
+from finger_slash_game.camera_pause import CameraPause
 from finger_slash_game.game import HEIGHT, WIDTH, run
 from finger_slash_game.input_manager import CameraLostError, HandInput
-from finger_slash_game.input_menu import InputMenu, probe_cameras
+from finger_slash_game.input_menu import MAX_CAMERAS, InputMenu, probe_cameras
 from finger_slash_game.settings import load_settings, save_settings
 
 
@@ -73,12 +74,14 @@ def main(argv=None):
             if hand is None:
                 print("웹캠을 열 수 없습니다.\n마우스로 하려면 --input mouse로 실행하세요.", file=sys.stderr)
                 return 1
-            options = {"position_input": hand}
+            # 미리 번호를 찾지 않아 시작이 느려지지 않는다. 없는 번호는 재연결할 때 안내한다
+            options = {"position_input": hand, "pause": CameraPause(open_hand, settings.camera, range(MAX_CAMERAS))}
         else:  # 시작 화면에서 고르고, 고른 값은 다음 실행의 기본값이 된다
-            options = {"menu": InputMenu(settings, open_hand, save_settings, probe_cameras(_can_open))}
+            menu = InputMenu(settings, open_hand, save_settings, probe_cameras(_can_open))
+            options = {"menu": menu, "pause": CameraPause(open_hand, menu.camera, menu.cameras)}
         try:
             run(max_frames=args.max_frames, **options)
-        except CameraLostError as error:  # run이 창을 닫은 뒤 안내하고 끝낸다
+        except CameraLostError as error:  # pause 없이 끊겼을 때만 온다. run이 창을 닫은 뒤 안내하고 끝낸다
             print(f"{error}. 웹캠 연결을 확인하세요.", file=sys.stderr)
             return 1
     return 0
